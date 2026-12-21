@@ -60,11 +60,13 @@ export interface Membership { shopId: string; role: 'owner' | 'manager' | 'barbe
 export interface ShopCard { id: string; name: string; slug: string; city: string; timezone: string; rating: number | null; reviewCount: number; minPriceCents: number | null; currency: string; distanceKm: number | null; nextFreeAt: string | null }
 export interface Service { id: string; name: string; description: string; durationMin: number; priceCents: number }
 export interface Barber { id: string; displayName: string; bio: string; serviceIds: string[] }
-export interface Policy { cancelWindowHours: number; minLeadMinutes: number; bookingWindowDays: number; autoConfirm: boolean; slotStepMinutes: number }
+export interface Policy { cancelWindowHours: number; minLeadMinutes: number; bookingWindowDays: number; autoConfirm: boolean; slotStepMinutes: number; onlinePayment?: 'off' | 'optional' | 'deposit' | 'full'; depositPercent?: number }
 export interface Storefront {
   shop: { id: string; name: string; slug: string; description: string; addressLine: string; city: string; timezone: string; phone: string; currency: string; policy: Policy };
   services: Service[];
   barbers: Barber[];
+  /** Whether the platform takes online payments right now. */
+  onlinePayments?: boolean;
   rating: number | null;
   reviewCount: number;
   reviews: { id: string; rating: number; comment: string; clientName: string }[];
@@ -77,4 +79,6 @@ export interface Booking {
   id: string; shopId: string; barberId: string; serviceId: string; clientName: string; clientPhone: string;
   startsAt: string; endsAt: string; status: BookingStatus; source: string; priceCents: number; currency: string; notes: string; statusReason: string;
   shopName: string; shopSlug: string; shopTimezone: string; shopAddress: string; barberName: string; serviceName: string; durationMin: number; hasReview: boolean;
+  paymentStatus?: 'none' | 'awaiting' | 'paid' | 'refunded'; paidCents?: number; holdExpiresAt?: string | null; checkoutUrl?: string;
 }
+export interface BookingPayment { holdAmountCents: number; refundedCents: number; canPayAhead: boolean }

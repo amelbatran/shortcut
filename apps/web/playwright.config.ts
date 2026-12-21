@@ -9,6 +9,8 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
+  // Sign-in can wait out the 30-second code resend limit on shared demo phones.
+  timeout: 120_000,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
@@ -27,6 +29,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
-    env: { SHOW_DEV_CODES: 'true' },
+    env: { SHOW_DEV_CODES: 'true', APP_URL: `http://localhost:${PORT}` },
   },
 });

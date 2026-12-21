@@ -2,7 +2,9 @@ import {
   assertTransition,
   clientCanChange,
   generateCombinedSlots,
+  PAYMENT_HOLD_MINUTES,
   pickBarber,
+  requiredOnlineCents,
   resolvePolicy,
   todayIn,
   type BookingStatus,
@@ -16,6 +18,8 @@ import { db, type Db } from './db';
 import { AppError, forbidden, isOverlapError, notFound } from './errors';
 import { queueBookingNotifications, type BookingEvent } from './notifications';
 import type { Booking, BookingView, Service, Shop, User } from './types';
+import { getActiveGateway } from './payments/settings';
+import { refundBooking, startBookingPayment } from './payments/service';
 
 const MAX_UPCOMING_PER_CLIENT = 5;
 
@@ -83,16 +87,22 @@ async function loadShopAndService(sql: Db, shopId: string, serviceId: string, re
   return { shop, service };
 }
 
-/** A client books online. */
+/**
+ * A client books online. When the shop asks for payment up front, the slot is
+ * held (pending, awaiting payment) and nobody is notified until the gateway
+ * says it is paid; the reply carries the payment page to send the client to.
+ */
 export async function createBooking(
   user: User | null,
   input: CreateBookingInput,
   opts: { source?: 'app' | 'web'; now?: Date } = {},
   pool = db(),
-): Promise<BookingView> {
+): Promise<BookingView & { checkoutUrl?: string }> {
   const client = requireUser(user);
+  let payNow = 0;
+  let view: BookingView;
   try {
-    return await pool.begin(async (sql) => {
+    view = await pool.begin(async (sql) => {
       const { shop, service } = await loadShopAndService(sql, input.shopId, input.serviceId);
       const [{ count } = { count: 0 }] = await sql<{ count: number }[]>`
         SELECT count(*)::int AS count FROM bookings WHERE client_id = ${client.id} AND status IN ('pending', 'confirmed') AND starts_at > now()`;
@@ -101,21 +111,37 @@ export async function createBooking(
       const startsAt = new Date(input.startsAt);
       const barberId = await chooseBarber(sql, { shop, service, barberId: input.barberId, startsAt, now: opts.now });
       const policy = resolvePolicy(shop.policy);
-      const status: BookingStatus = policy.autoConfirm ? 'confirmed' : 'pending';
+      // Payment rules only apply while the platform has a gateway switched on.
+      const online = (await getActiveGateway(sql)) !== null;
+      const required = online ? requiredOnlineCents(service.priceCents, policy) : 0;
+      payNow = required || (online && policy.onlinePayment === 'optional' && input.payOnline ? service.priceCents : 0);
+      const afterPayment: BookingStatus = policy.autoConfirm ? 'confirmed' : 'pending';
+      const status: BookingStatus = required ? 'pending' : afterPayment;
+      const holdUntil = required ? new Date((opts.now ?? new Date()).getTime() + PAYMENT_HOLD_MINUTES * 60_000) : null;
       const endsAt = new Date(startsAt.getTime() + service.durationMin * 60_000);
       const blockedUntil = new Date(endsAt.getTime() + service.bufferMin * 60_000);
       const [row] = await sql<{ id: string }[]>`
         INSERT INTO bookings (shop_id, barber_id, service_id, client_id, client_name, client_phone, starts_at, ends_at, blocked_until,
-                              status, source, price_cents, currency, notes)
+                              status, source, price_cents, currency, notes, payment_status, hold_expires_at, status_after_payment)
         VALUES (${shop.id}, ${barberId}, ${service.id}, ${client.id}, ${client.name}, ${client.phone}, ${startsAt}, ${endsAt}, ${blockedUntil},
-                ${status}, ${opts.source ?? 'web'}, ${service.priceCents}, ${shop.currency}, ${input.notes ?? ''})
+                ${status}, ${opts.source ?? 'web'}, ${service.priceCents}, ${shop.currency}, ${input.notes ?? ''},
+                ${required ? 'awaiting' : 'none'}, ${holdUntil}, ${required ? afterPayment : null})
         RETURNING id`;
-      const view = (await getBookingView(sql, row!.id))!;
-      await queueBookingNotifications(sql, status === 'confirmed' ? 'created' : 'requested', view, opts.now);
-      return view;
+      const v = (await getBookingView(sql, row!.id))!;
+      if (!required) await queueBookingNotifications(sql, status === 'confirmed' ? 'created' : 'requested', v, opts.now);
+      return v;
     });
   } catch (err) {
     if (isOverlapError(err)) throw slotTaken();
+    throw err;
+  }
+  if (!payNow) return view;
+  try {
+    const { checkoutUrl } = await startBookingPayment(client, view.id, { returnTo: opts.source === 'app' ? 'app' : 'web', amountCents: payNow }, pool);
+    return { ...view, checkoutUrl };
+  } catch (err) {
+    if (view.paymentStatus !== 'awaiting') return view; // Optional payment: the booking stands, pay at the shop.
+    await pool`UPDATE bookings SET status = 'cancelled', payment_status = 'none', hold_expires_at = NULL, status_reason = 'Payment page failed', updated_at = now() WHERE id = ${view.id}`;
     throw err;
   }
 }
@@ -177,7 +203,7 @@ async function shopPolicy(sql: Db, shopId: string) {
 
 export async function cancelByClient(user: User | null, id: string, opts: { now?: Date } = {}, pool = db()): Promise<BookingView> {
   const u = requireUser(user);
-  return pool.begin(async (sql) => {
+  const view = await pool.begin(async (sql) => {
     const b = await lockBooking(sql, id);
     if (b.clientId !== u.id) throw notFound('This booking');
     assertActive(b);
@@ -185,11 +211,25 @@ export async function cancelByClient(user: User | null, id: string, opts: { now?
     if (b.status === 'confirmed' && !clientCanChange(b.startsAt, policy, opts.now)) {
       throw new AppError('policy', "This shop needs at least {n} hours' notice to cancel online. Call the shop instead.", undefined, { n: policy.cancelWindowHours });
     }
-    await sql`UPDATE bookings SET status = 'cancelled', cancelled_by = 'client', updated_at = now() WHERE id = ${id}`;
-    const view = (await getBookingView(sql, id))!;
-    await queueBookingNotifications(sql, 'cancelled_by_client', view);
-    return view;
+    const wasHold = b.paymentStatus === 'awaiting';
+    await sql`
+      UPDATE bookings SET status = 'cancelled', cancelled_by = 'client', hold_expires_at = NULL,
+        payment_status = CASE WHEN payment_status = 'awaiting' THEN 'none' ELSE payment_status END, updated_at = now()
+      WHERE id = ${id}`;
+    if (wasHold) await sql`UPDATE payments SET status = 'expired', updated_at = now() WHERE booking_id = ${id} AND status = 'created'`;
+    const v = (await getBookingView(sql, id))!;
+    // Nobody was told about an unpaid hold, so there is nobody to tell now.
+    if (!wasHold) await queueBookingNotifications(sql, 'cancelled_by_client', v);
+    return v;
   });
+  return afterCancel(pool, view, 'Cancelled by the client');
+}
+
+/** Gives back what was paid online for a booking that is no longer happening. */
+async function afterCancel(pool: ReturnType<typeof db>, view: BookingView, reason: string): Promise<BookingView> {
+  if (view.paidCents <= 0) return view;
+  await refundBooking(view.id, reason, pool);
+  return (await getBookingView(pool, view.id))!;
 }
 
 export async function rescheduleByClient(
@@ -241,11 +281,14 @@ export async function shopBookingAction(
   reason = '',
   pool = db(),
 ): Promise<BookingView> {
-  return pool.begin(async (sql) => {
+  const to = ACTION_STATUS[action];
+  const view = await pool.begin(async (sql) => {
     const b = await lockBooking(sql, id);
     const m = await requireShopAccess(user, b.shopId, 'bookings.manage_own', sql);
+    if (b.paymentStatus === 'awaiting' && action === 'accept') {
+      throw new AppError('conflict', 'The client has not paid yet. You can accept it once they do.');
+    }
     if (m.role === 'barber' && m.barberId !== b.barberId) throw forbidden();
-    const to = ACTION_STATUS[action];
     try {
       assertTransition(b.status, to);
     } catch {
@@ -260,9 +303,14 @@ export async function shopBookingAction(
       WHERE id = ${id}`;
     const view = (await getBookingView(sql, id))!;
     const event: BookingEvent | null = to === 'confirmed' ? 'accepted' : to === 'declined' ? 'declined' : to === 'cancelled' ? 'cancelled_by_shop' : null;
-    if (event) await queueBookingNotifications(sql, event, view);
+    if (event && b.paymentStatus !== 'awaiting') await queueBookingNotifications(sql, event, view);
+    if (b.paymentStatus === 'awaiting') {
+      await sql`UPDATE bookings SET payment_status = 'none', hold_expires_at = NULL WHERE id = ${id}`;
+      await sql`UPDATE payments SET status = 'expired', updated_at = now() WHERE booking_id = ${id} AND status = 'created'`;
+    }
     return view;
   });
+  return to === 'declined' || to === 'cancelled' ? afterCancel(pool, view, to === 'declined' ? 'Declined by the shop' : 'Cancelled by the shop') : view;
 }
 
 /** Bookings in a shop between two instants. Barbers only see their own. */
@@ -282,8 +330,10 @@ export async function listShopBookings(
     ORDER BY bk.starts_at`;
 }
 
+/** Requests waiting for the shop. Slots held for an unpaid client are not requests yet. */
 export async function listPendingRequests(user: User | null, shopId: string, sql: Db = db()) {
-  return listShopBookings(user, shopId, { from: new Date(), to: new Date(Date.now() + 400 * 86_400_000), status: ['pending'] }, sql);
+  const rows = await listShopBookings(user, shopId, { from: new Date(), to: new Date(Date.now() + 400 * 86_400_000), status: ['pending'] }, sql);
+  return rows.filter((b) => b.paymentStatus !== 'awaiting');
 }
 
 /** Figures for the shop dashboard's top row. */
@@ -308,7 +358,7 @@ export async function shopDayStats(user: User | null, shopId: string, sql: Db = 
     SELECT count(*) FILTER (WHERE status = 'no_show')::int AS no_shows, count(*) FILTER (WHERE status = 'completed')::int AS completed
     FROM bookings WHERE shop_id = ${shopId} AND starts_at >= ${weekAgo} AND starts_at < ${to}`;
   const [pending] = await sql<{ count: number }[]>`
-    SELECT count(*)::int AS count FROM bookings WHERE shop_id = ${shopId} AND status = 'pending' AND starts_at > now()`;
+    SELECT count(*)::int AS count FROM bookings WHERE shop_id = ${shopId} AND status = 'pending' AND payment_status <> 'awaiting' AND starts_at > now()`;
   return {
     bookingsToday: today!.bookings,
     revenueTodayCents: today!.revenue,

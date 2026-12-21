@@ -6,6 +6,10 @@ import { CopyLink } from '@/components/CopyLink';
 import { loadDashboard } from '@/server/dashboard';
 import { config } from '@/server/config';
 import { saveSettingsAction } from '../actions';
+import { PayButton } from '@/components/PayButton';
+import { onlinePaymentsEnabled } from '@/server/payments/settings';
+import { shopPaymentSummary } from '@/server/payments/service';
+import { getCurrentUser } from '@/server/session';
 
 export async function generateMetadata() {
   return { title: (await getI18n()).t('Shop settings') };
@@ -13,17 +17,19 @@ export async function generateMetadata() {
 
 const BILLING_LABEL = { trial: 'Free months', paid: 'Paid', due: 'Payment due', overdue: 'Overdue' } as const;
 
-export default async function Settings({ params }: { params: Promise<{ shopId: string }> }) {
-  const { shopId } = await params;
-  const [{ shop, membership, policy }, { t, date, price }] = await Promise.all([loadDashboard(shopId), getI18n()]);
+export default async function Settings({ params, searchParams }: { params: Promise<{ shopId: string }>; searchParams: Promise<{ payment?: string }> }) {
+  const [{ shopId }, sp] = await Promise.all([params, searchParams]);
+  const [{ shop, membership, policy }, { t, date, price }, paymentsOn] = await Promise.all([loadDashboard(shopId), getI18n(), onlinePaymentsEnabled()]);
   if (!can(membership.role, 'shop.edit')) notFound();
+  const owner = can(membership.role, 'billing.manage');
+  const takings = owner ? await shopPaymentSummary(await getCurrentUser(), shopId) : null;
   const link = `${config.appUrl}/b/${shop.slug}`;
   const billing = billingState(shop);
   const day = (d: Date | string) => (typeof d === 'string' ? date.dayMonth(`${d}T12:00:00Z`, 'UTC') : date.dayMonth(d, shop.timezone));
   const BILLING_TEXT = {
     trial: shop.trialEndsAt ? t('Free until {date}.', { date: day(shop.trialEndsAt) }) : '',
     paid: shop.paidThrough ? t('Paid through {date}.', { date: day(shop.paidThrough) }) : '',
-    due: t('Your monthly payment is due. Contact Shortcut to pay.'),
+    due: paymentsOn ? t('Your monthly payment is due.') : t('Your monthly payment is due. Contact Shortcut to pay.'),
     overdue: t('Your monthly payment is overdue. Pay soon to keep your shop visible to clients.'),
     not_started: t('Your 3 free months start when we approve your shop.'),
   };
@@ -36,7 +42,7 @@ export default async function Settings({ params }: { params: Promise<{ shopId: s
         <CopyLink url={link} />
       </section>
       {membership.role !== 'barber' ? (
-        <section className="card stack" aria-label={t('Billing')}>
+        <section className="card stack" aria-label={t('Billing')} id="billing">
           <div className="row between">
             <h2>{t('Billing')}</h2>
             {billing !== 'not_started' ? <span className={`badge badge-bill-${billing}`}>{t(BILLING_LABEL[billing])}</span> : null}
@@ -47,6 +53,28 @@ export default async function Settings({ params }: { params: Promise<{ shopId: s
               ? t('After the free months: {fee} a month. No commission on bookings.', { fee: price(shop.monthlyFeeCents, 'EGP') })
               : t('No commission on bookings.')}
           </p>
+          {sp.payment === 'paid' ? <p className="alert alert-ok" role="status">{t('Payment received. Thank you!')}</p> : null}
+          {sp.payment === 'failed' ? <p className="alert alert-error" role="alert">{t('The payment did not go through. You have not been charged. Try again.')}</p> : null}
+          {sp.payment === 'processing' ? <p className="alert alert-warn" role="status">{t('Checking your payment with the bank…')}</p> : null}
+          {owner && paymentsOn && shop.monthlyFeeCents > 0 && billing !== 'not_started' ? (
+            <div className="row" style={{ ['--gap' as string]: '8px' }}>
+              {[1, 3, 12].map((m) => (
+                <div key={m}>
+                  <PayButton className={m === 1 ? 'btn btn-dark btn-sm' : 'btn btn-ghost btn-sm'} url={`/api/v1/vendor/shops/${shopId}/billing/pay`} body={{ months: m }}
+                    label={t('Pay {months} · {amount}', { months: t(m === 1 ? '1 month' : m === 3 ? '3 months' : '12 months'), amount: price(shop.monthlyFeeCents * m, 'EGP') })} />
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {takings && takings.collectedCents > 0 ? (
+            <p className="small muted">
+              {t('Paid online by your clients: {collected}. Sent to you: {paid}. Still to come: {balance}.', {
+                collected: price(takings.collectedCents, shop.currency),
+                paid: price(takings.paidOutCents, shop.currency),
+                balance: price(takings.balanceCents, shop.currency),
+              })}
+            </p>
+          ) : null}
         </section>
       ) : null}
       <section className="card">
@@ -74,6 +102,24 @@ export default async function Settings({ params }: { params: Promise<{ shopId: s
               <select className="input" name="slotStepMinutes" defaultValue={String(policy.slotStepMinutes)}>{[5, 10, 15, 20, 30, 60].map((m) => <option key={m} value={m}>{t('{n} min', { n: m })}</option>)}</select>
             </label>
           </div>
+          {owner ? (
+            <>
+              <h2 style={{ marginTop: 12 }}>{t('Online payment')}</h2>
+              {!paymentsOn ? <p className="small muted">{t('Online payment is not switched on for Shortcut yet. Clients pay at the shop.')}</p> : null}
+              <div className="form-grid">
+                <label className="field"><span>{t('Clients pay')}</span>
+                  <select className="input" name="onlinePayment" defaultValue={policy.onlinePayment} data-testid="online-payment">
+                    <option value="off">{t('At the shop')}</option>
+                    <option value="optional">{t('At the shop or online, as they like')}</option>
+                    <option value="deposit">{t('A deposit online to book, the rest at the shop')}</option>
+                    <option value="full">{t('The full price online to book')}</option>
+                  </select>
+                </label>
+                <label className="field"><span>{t('Deposit (% of the price)')}</span><input className="input" type="number" name="depositPercent" min={5} max={100} defaultValue={policy.depositPercent} /></label>
+              </div>
+              <p className="tiny muted">{t('Paid bookings that are cancelled in time, declined or cancelled by you are refunded automatically. Money paid online is sent to you by Shortcut.')}</p>
+            </>
+          ) : null}
           <div><Submit>{t('Save settings')}</Submit></div>
         </ActionForm>
       </section>

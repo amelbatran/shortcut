@@ -26,6 +26,8 @@ export const shopPolicySchema = z.object({
   bookingWindowDays: z.number().int().min(1).max(365),
   autoConfirm: z.boolean(),
   slotStepMinutes: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(20), z.literal(30), z.literal(60)]),
+  onlinePayment: z.enum(['off', 'optional', 'deposit', 'full']).optional(),
+  depositPercent: z.number().int().min(5).max(100).optional(),
 });
 
 export const shopSignupSchema = z.object({
@@ -94,6 +96,8 @@ export const createBookingSchema = z.object({
   barberId: uuid.optional(),
   startsAt: z.string().datetime({ offset: true }),
   notes: z.string().trim().max(500).optional().default(''),
+  /** Pay the whole price online now, when the shop offers it as an option. */
+  payOnline: z.boolean().optional().default(false),
 });
 
 export const manualBookingSchema = z.object({
@@ -132,7 +136,7 @@ export type BarberInput = z.infer<typeof barberSchema>;
 export type InviteInput = z.infer<typeof inviteSchema>;
 export type WorkingHoursInput = z.infer<typeof workingHoursSchema>;
 export type ExceptionInput = z.infer<typeof exceptionSchema>;
-export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+export type CreateBookingInput = z.input<typeof createBookingSchema>;
 export type ManualBookingInput = z.infer<typeof manualBookingSchema>;
 export type RescheduleInput = z.infer<typeof rescheduleSchema>;
 export type BookingActionInput = z.infer<typeof bookingActionSchema>;

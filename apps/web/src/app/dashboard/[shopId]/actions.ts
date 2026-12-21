@@ -172,6 +172,7 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
     const policy = shopPolicySchema.parse({
       cancelWindowHours: num(fd, 'cancelWindowHours'), minLeadMinutes: num(fd, 'minLeadMinutes'), bookingWindowDays: num(fd, 'bookingWindowDays'),
       autoConfirm: fd.get('autoConfirm') === 'on', slotStepMinutes: num(fd, 'slotStepMinutes'),
+      ...(fd.has('onlinePayment') ? { onlinePayment: str(fd, 'onlinePayment'), depositPercent: num(fd, 'depositPercent') } : {}),
     });
     const input = shopUpdateSchema.parse({
       name: str(fd, 'name'), description: str(fd, 'description'), addressLine: str(fd, 'addressLine'), city: str(fd, 'city'),

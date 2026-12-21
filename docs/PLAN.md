@@ -105,7 +105,7 @@ One language (TypeScript) everywhere and a small team. Rows marked *built* show 
 | Payments (v1.1) | **Egyptian gateway** (Paymob, Kashier or Geidea) | Not in the MVP. One gateway profile per shop so money goes to the shop; shops pay their barbers themselves. |
 | i18n | Arabic + English, RTL | Built in from the start, not added later |
 | Maps / search | Google Places or Mapbox; Postgres + PostGIS for "near me" | |
-| Jobs | Outbox table + worker | *Built:* texts and pushes are written in the booking's transaction, then sent by a worker (`pnpm notifications:run --watch`, or a cron calling `/api/v1/cron/notifications`). |
+| Jobs | Outbox table + worker | *Built:* texts and pushes are written in the booking's transaction, then sent by a worker (`pnpm notifications:run --watch`, or a cron calling `/api/cron/notifications`; it also releases unpaid payment holds). |
 | Hosting | Any Node host for web (Vercel works), managed Postgres, EAS for mobile builds | |
 | Observability | Sentry, PostHog (product analytics) | |
 
@@ -229,7 +229,9 @@ The MVP is built (see the README for how to run it). These choices were made whi
 | Double booking | Two exclusion constraints: per barber profile, and per person across shops | The database refuses overlaps even when two requests race. |
 | Barbers at two shops | Linking a profile to a person whose bookings clash with another shop is refused; the invite stays open with a note | Never silently double-book; the shop moves one booking, then the barber signs in again. |
 | Sign-in | Phone + 6-digit code, sessions stored as hashes; cookie on web, bearer token in the app | No passwords; works the same on web and mobile. Codes show on screen in development (and with `SHOW_DEV_CODES=true` on demos). |
-| Payments | Clients pay at the shop; no gateway code yet | Settled decision 4. |
+| Payments | Paymob, Kashier and Geidea are all built in; the platform admin picks one active gateway (test or live) and enters its keys, stored AES-256-GCM encrypted. The platform's merchant account collects; shop balances and payouts are tracked and paid out by hand. | One merchant account means shops need no gateway contract to start. Adding automatic split payouts later only changes the payout step. |
+| Payment rules | Each shop picks: at the shop, optional, deposit (% of the price, rounded up to a whole pound) or full price. A required payment holds the slot for 15 minutes; notifications go out only once paid; unpaid holds are released by the worker. Refunds are automatic for late payments, in-time client cancellations, and shop declines or cancellations. No gateway on = everyone pays at the shop. | Deposits cut no-shows without forcing every client to pay online. |
+| Gateway details | Built from the providers' published hosted-checkout flows, cross-checked against two open-source SDKs per gateway because the official docs could not be reached from the build machine. Callbacks are verified (Paymob HMAC-SHA512, Kashier HMAC-SHA256, Geidea by order lookup) and logged. | Run one test-mode payment and refund per gateway before going live. |
 | Shop billing | First approval starts 3 free months and fixes the shop's fee; admins record payments (1–12 months) and the paid period extends without gaps; overdue after a 14-day grace period. Overdue shops are flagged, not suspended automatically. | Settled decision 2; automatic suspension can come once billing is automatic. |
 | Languages | Arabic and English everywhere, Arabic by default; English source text is the key; Arabic uses Latin digits | One dictionary for web, mobile and texts. Latin digits keep times, prices and phone numbers unambiguous. Texts go out in each person's saved language. |
 | RTL | `dir` on the web page with CSS logical properties; on mobile a root `direction` style (native RTL mirroring off) | The app switches language instantly, without a restart. |

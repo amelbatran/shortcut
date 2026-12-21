@@ -6,6 +6,7 @@ import { BackIcon } from '@/components/icons';
 import { AppError } from '@/server/errors';
 import { getCurrentUser } from '@/server/session';
 import { getStorefront } from '@/server/shops';
+import { onlinePaymentsEnabled } from '@/server/payments/settings';
 import { getI18n } from '@/lib/i18n';
 
 export async function generateMetadata() {
@@ -18,7 +19,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
     if (e instanceof AppError && e.code === 'not_found') notFound();
     throw e;
   });
-  const [user, { t }] = await Promise.all([getCurrentUser(), getI18n()]);
+  const [user, { t }, paymentsOn] = await Promise.all([getCurrentUser(), getI18n(), onlinePaymentsEnabled()]);
   const policy = resolvePolicy(s.shop.policy);
   const barber = s.barbers.find((b) => b.id === sp.barber);
   const serviceId = sp.service ?? (barber ? s.services.find((x) => barber.serviceIds.includes(x.id))?.id : undefined);
@@ -42,6 +43,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
           initialServiceId={serviceId}
           initialBarberId={barber?.id}
           signedIn={Boolean(user)}
+          payment={{ mode: paymentsOn ? policy.onlinePayment : 'off', depositPercent: policy.depositPercent }}
         />
       )}
     </div>

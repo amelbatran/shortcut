@@ -23,11 +23,17 @@ function clientMessage(event: BookingEvent, b: BookingView, i18n: I18n): string 
     shop: b.shopName,
     when: i18n.date.long(b.startsAt, b.shopTimezone),
     price: i18n.price(b.priceCents, b.currency),
+    paid: i18n.price(b.paidCents, b.currency),
+    due: i18n.price(Math.max(0, b.priceCents - b.paidCents), b.currency),
     reason: b.statusReason,
   };
   switch (event) {
     case 'created':
-      return t('Booked: {service} with {barber} at {shop}, {when}. {price} at the shop. Manage: {link}', v);
+      return b.paidCents > 0
+        ? b.paidCents >= b.priceCents
+          ? t('Booked and paid: {service} with {barber} at {shop}, {when}. Manage: {link}', v)
+          : t('Booked: {service} with {barber} at {shop}, {when}. Paid online: {paid}. Due at the shop: {due}. Manage: {link}', v)
+        : t('Booked: {service} with {barber} at {shop}, {when}. {price} at the shop. Manage: {link}', v);
     case 'requested':
       return t("Request sent to {shop} for {when}. We'll text you when they accept. {link}", v);
     case 'accepted':
@@ -108,6 +114,9 @@ export async function scheduleReminders(sql: Db, b: BookingView, now = new Date(
 export async function cancelReminders(sql: Db, bookingId: string): Promise<void> {
   await sql`UPDATE notifications SET status = 'skipped' WHERE booking_id = ${bookingId} AND status = 'queued' AND type LIKE 'reminder_%'`;
 }
+
+/** Queues one text (and its push copy). For messages outside the booking events above. */
+export const queueNotification = (...args: Parameters<typeof queue>) => queue(...args);
 
 async function queue(
   sql: Db,

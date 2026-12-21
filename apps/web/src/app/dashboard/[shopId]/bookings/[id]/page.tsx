@@ -35,7 +35,7 @@ export default async function ShopBooking({ params }: { params: Promise<{ shopId
           <h1 style={{ fontSize: 24 }}>{b.clientName || t('Client')}</h1>
           <span className="muted">{date.long(b.startsAt, zone)}</span>
         </div>
-        <span className={`badge badge-${b.status}`} style={{ marginInlineStart: 'auto' }}>{t(b.status)}</span>
+        <span className={`badge badge-${b.paymentStatus === 'awaiting' ? 'pending' : b.status}`} style={{ marginInlineStart: 'auto' }}>{b.paymentStatus === 'awaiting' ? t('Awaiting payment') : t(b.status)}</span>
       </div>
       <div className="card">
         <dl className="dl">
@@ -43,14 +43,20 @@ export default async function ShopBooking({ params }: { params: Promise<{ shopId
           <dt>{t('Time')}</dt><dd>{date.time(b.startsAt, zone)} – {date.time(b.endsAt, zone)}</dd>
           <dt>{t('Barber')}</dt><dd>{b.barberName}</dd>
           <dt>{t('Phone')}</dt><dd>{b.clientPhone ? <a className="link ltr" href={`tel:${b.clientPhone}`}>{b.clientPhone}</a> : '—'}</dd>
-          <dt>{t('Price')}</dt><dd>{price(b.priceCents, b.currency)}</dd>
+          <dt>{t('Price')}</dt>
+          <dd>
+            {price(b.priceCents, b.currency)}
+            {b.paymentStatus === 'awaiting' ? <><br /><span className="muted" style={{ fontWeight: 400 }}>{t('The client is paying online. The time is held for them until then.')}</span></> : null}
+            {b.paidCents > 0 ? <><br /><span className="muted" style={{ fontWeight: 400 }}>{t('{paid} paid online · {due} at the shop', { paid: price(b.paidCents, b.currency), due: price(Math.max(0, b.priceCents - b.paidCents), b.currency) })}</span></> : null}
+            {b.paymentStatus === 'refunded' ? <><br /><span className="muted" style={{ fontWeight: 400 }}>{t('Online payment refunded')}</span></> : null}
+          </dd>
           <dt>{t('Booked via')}</dt><dd>{t(b.source.replace('_', '-'))} · {date.dayTime(b.createdAt, zone)}</dd>
           {b.notes ? <><dt>{t('Notes')}</dt><dd>{b.notes}</dd></> : null}
           {b.statusReason ? <><dt>{t('Reason')}</dt><dd>{b.statusReason}</dd></> : null}
         </dl>
       </div>
       <div className="grid" style={{ ['--min' as string]: '200px' }}>
-        {canTransition(b.status, 'confirmed') ? button('accept', t('Accept request'), 'btn btn-dark') : null}
+        {canTransition(b.status, 'confirmed') && b.paymentStatus !== 'awaiting' ? button('accept', t('Accept request'), 'btn btn-dark') : null}
         {canTransition(b.status, 'declined') ? button('decline', t('Decline request')) : null}
         {canTransition(b.status, 'completed') && started ? button('complete', t('Mark as done'), 'btn btn-dark') : null}
         {canTransition(b.status, 'no_show') && started ? button('no_show', t('Client didn\u2019t show')) : null}

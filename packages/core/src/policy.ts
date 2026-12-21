@@ -9,7 +9,17 @@ export interface ShopPolicy {
   autoConfirm: boolean;
   /** Granularity of offered start times, in minutes. */
   slotStepMinutes: number;
+  /**
+   * Online payment for bookings (needs an active gateway on the platform):
+   * off, optional (pay now or at the shop), deposit (a share up front) or full.
+   */
+  onlinePayment: OnlinePayment;
+  /** Share of the price paid up front when onlinePayment is 'deposit'. */
+  depositPercent: number;
 }
+
+export type OnlinePayment = 'off' | 'optional' | 'deposit' | 'full';
+export const ONLINE_PAYMENT_OPTIONS: readonly OnlinePayment[] = ['off', 'optional', 'deposit', 'full'];
 
 export const DEFAULT_POLICY: ShopPolicy = {
   cancelWindowHours: 24,
@@ -17,6 +27,8 @@ export const DEFAULT_POLICY: ShopPolicy = {
   bookingWindowDays: 60,
   autoConfirm: true,
   slotStepMinutes: 15,
+  onlinePayment: 'off',
+  depositPercent: 30,
 };
 
 export function resolvePolicy(raw: Partial<ShopPolicy> | null | undefined): ShopPolicy {

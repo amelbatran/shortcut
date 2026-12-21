@@ -80,6 +80,11 @@ export interface Booking {
   notes: string;
   statusReason: string;
   cancelledBy: 'client' | 'shop' | null;
+  /** Online payment: none, awaiting (slot held until holdExpiresAt), paid or refunded. */
+  paymentStatus: 'none' | 'awaiting' | 'paid' | 'refunded';
+  paidCents: number;
+  holdExpiresAt: Date | null;
+  statusAfterPayment: 'pending' | 'confirmed' | null;
   createdAt: Date;
   updatedAt: Date;
 }

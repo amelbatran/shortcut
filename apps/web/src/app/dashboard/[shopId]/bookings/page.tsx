@@ -36,7 +36,7 @@ export default async function Bookings({ params, searchParams }: { params: Promi
                   <td>{b.serviceName}</td>
                   <td>{b.barberName}</td>
                   <td className="small">{t(b.source.replace('_', '-'))}</td>
-                  <td><span className={`badge badge-${b.status}`}>{t(b.status)}</span></td>
+                  <td><span className={`badge badge-${b.status}`}>{b.paymentStatus === 'awaiting' ? t('Awaiting payment') : t(b.status)}</span>{b.paidCents > 0 ? <span className="tiny muted"> · {t('paid online')}</span> : null}</td>
                   <td className="num">{price(b.priceCents, b.currency)}</td>
                 </tr>
               ))}

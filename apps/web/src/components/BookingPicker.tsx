@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DateTime } from 'luxon';
+import { requiredOnlineCents, type OnlinePayment } from '@shortcut/core';
 import { api } from '@/lib/client-api';
 import { useI18n } from '@/lib/i18n-client';
 import { PhoneSignIn } from './PhoneSignIn';
@@ -17,6 +18,8 @@ interface Props {
   signedIn: boolean;
   /** Set to move an existing booking instead of creating one. */
   rescheduleId?: string;
+  /** The shop's online payment rule, 'off' when the platform has no gateway switched on. */
+  payment?: { mode: OnlinePayment; depositPercent: number };
 }
 
 interface Slot {
@@ -38,6 +41,7 @@ export function BookingPicker(p: Props) {
   const [date, setDate] = useState(today.toISODate()!);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [payOnline, setPayOnline] = useState(false);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -92,8 +96,13 @@ export function BookingPicker(p: Props) {
     setError(null);
     const body = { startsAt: picked, ...(barberId !== ANY ? { barberId } : {}) };
     const r = p.rescheduleId
-      ? await api<{ booking: { id: string } }>(`/api/v1/bookings/${p.rescheduleId}/reschedule`, { method: 'POST', body })
-      : await api<{ booking: { id: string } }>('/api/v1/bookings', { method: 'POST', body: { ...body, shopId: p.shop.id, serviceId, notes } });
+      ? await api<{ booking: { id: string; checkoutUrl?: string } }>(`/api/v1/bookings/${p.rescheduleId}/reschedule`, { method: 'POST', body })
+      : await api<{ booking: { id: string; checkoutUrl?: string } }>('/api/v1/bookings', { method: 'POST', body: { ...body, shopId: p.shop.id, serviceId, notes, payOnline } });
+    if (r.ok && r.data.booking.checkoutUrl) {
+      // Off to the gateway's payment page; it sends the client back to the booking.
+      window.location.assign(r.data.booking.checkoutUrl);
+      return;
+    }
     setBusy(false);
     if (!r.ok) {
       if (r.status === 401) return setAskSignIn(true);
@@ -104,6 +113,17 @@ export function BookingPicker(p: Props) {
     router.push(`/bookings/${r.data.booking.id}?${p.rescheduleId ? 'moved' : 'new'}=1`);
     router.refresh();
   }
+
+  const payMode = p.rescheduleId ? 'off' : (p.payment?.mode ?? 'off');
+  const payNowCents = service && payMode !== 'off' ? requiredOnlineCents(service.priceCents, { onlinePayment: payMode, depositPercent: p.payment?.depositPercent ?? 30 }) : 0;
+  const payNote =
+    payMode === 'full'
+      ? t('Pay online to book')
+      : payMode === 'deposit' && service
+        ? t('Pay {amount} now to hold your time, the rest at the shop', { amount: price(payNowCents, p.shop.currency) })
+        : payMode === 'optional'
+          ? null
+          : t('Pay at the shop');
 
   const pickedLabel = picked ? `${fdate.day(picked, zone)} · ${fdate.time(picked, zone)}` : null;
   const barberLabel = barberId === ANY ? t('Any available') : p.barbers.find((b) => b.id === barberId)?.displayName;
@@ -210,10 +230,25 @@ export function BookingPicker(p: Props) {
             {service ? <span className="strong">{price(service.priceCents, p.shop.currency)}</span> : null}
           </div>
           <button type="button" className="btn btn-primary btn-block" disabled={!picked || busy} onClick={confirm}>
-            {busy ? t('Booking…') : p.rescheduleId ? t('Move booking') : p.shop.autoConfirm ? t('Confirm booking') : t('Request booking')}
+            {busy
+              ? t('Booking…')
+              : p.rescheduleId
+                ? t('Move booking')
+                : payNowCents > 0
+                  ? t('Continue to payment · {amount}', { amount: price(payNowCents, p.shop.currency) })
+                  : p.shop.autoConfirm
+                    ? t('Confirm booking')
+                    : t('Request booking')}
           </button>
+          {payMode === 'optional' && service ? (
+            <label className="row small" style={{ justifyContent: 'center', ['--gap' as string]: '8px' }}>
+              <input type="checkbox" checked={payOnline} onChange={(e) => setPayOnline(e.target.checked)} data-testid="pay-online" />
+              <span>{t('Pay {amount} online now (card or wallet)', { amount: price(service.priceCents, p.shop.currency) })}</span>
+            </label>
+          ) : null}
           <span className="tiny muted center">
-            {p.shop.cancelWindowHours > 0 ? t('Free cancellation up to {n} hours before', { n: p.shop.cancelWindowHours }) : t('Free cancellation any time')} · {t('Pay at the shop')}
+            {p.shop.cancelWindowHours > 0 ? t('Free cancellation up to {n} hours before', { n: p.shop.cancelWindowHours }) : t('Free cancellation any time')}
+            {payNote ? ` · ${payNote}` : payOnline ? '' : ` · ${t('Pay at the shop')}`}
           </span>
         </div>
       </div>
