@@ -10,3 +10,6 @@ apps/mobile/*
 test-results
 playwright-report
 **/*.tsbuildinfo
+
+# The Flutter app is built on its own, not in the web image.
+apps/flutter

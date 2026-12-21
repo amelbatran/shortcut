@@ -4,6 +4,7 @@ Book a barber in Cairo in seconds. Shortcut is a marketplace where **barbershops
 
 - **Website** (`apps/web`, Next.js): explore and book, client account, shop dashboard, platform admin, and the REST API the app uses.
 - **Mobile app** (`apps/mobile`, Expo): explore, book, manage bookings, saved shops, and a shop mode for staff.
+- **Flutter app** (`apps/flutter`): the same client app in Flutter, for Android, iOS and the web. See its README.
 - **Plan**: [`docs/PLAN.md`](docs/PLAN.md) (product plan, launch decisions, implementation decisions in section 13).
 
 ## Run it locally
@@ -56,6 +57,7 @@ CI (`.github/workflows/ci.yml`) runs all of these against a Postgres service.
 ```
 apps/web       Next.js 16: pages, server actions, /api/v1 (REST for the app), server services in src/server
 apps/mobile    Expo SDK 58 + expo-router, talks to /api/v1 with a bearer token
+apps/flutter   Flutter 3.50, the same client in Dart; text and logo exported from packages/core
 packages/core  Pure TypeScript: slot engine, booking rules, policies, billing, Zod schemas, Arabic/English
 packages/db    SQL migrations, migration runner, demo seed
 ```

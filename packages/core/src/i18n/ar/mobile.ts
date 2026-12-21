@@ -120,6 +120,9 @@ export const mobile: Dict = {
   'No bookings this day.': 'مفيش حجوزات في اليوم ده.',
   Done: 'خلص',
   'Signed in as {role}. Manage services, staff and hours on the web dashboard.': 'إنت داخل بصفتك {role}. الخدمات والفريق والمواعيد بتتدار من لوحة التحكم على الموقع.',
+
+  // Flutter app
+  OK: 'تمام',
 };
 
 /** English plural forms for plural keys first used in this area (see tn()). */
