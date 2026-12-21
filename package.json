@@ -1,0 +1,17 @@
+{
+  "name": "shortcut",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm --filter @shortcut/web dev",
+    "build": "pnpm --filter @shortcut/web build",
+    "db:migrate": "pnpm --filter @shortcut/db migrate",
+    "db:seed": "pnpm --filter @shortcut/db seed",
+    "db:reset": "pnpm --filter @shortcut/db reset",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @shortcut/web test:e2e",
+    "notifications:run": "pnpm --filter @shortcut/web notifications:run"
+  }
+}
