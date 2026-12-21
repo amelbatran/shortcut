@@ -16,9 +16,13 @@ export const config = {
   get smsConfigured() {
     return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER);
   },
-  /** Show OTP codes on screen: only when no SMS provider is set up and never in production. */
+  /**
+   * Show sign-in codes on screen when no SMS provider is set up. On by default in
+   * development; a production build needs SHOW_DEV_CODES=true (demos and staging only).
+   */
   get exposeDevCodes() {
-    return !this.smsConfigured && process.env.NODE_ENV !== 'production';
+    if (this.smsConfigured) return false;
+    return process.env.NODE_ENV !== 'production' || process.env.SHOW_DEV_CODES === 'true';
   },
   get cronSecret() {
     return process.env.CRON_SECRET ?? '';
