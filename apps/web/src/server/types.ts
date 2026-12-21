@@ -1,0 +1,99 @@
+import type { BookingStatus, ShopPolicy, ShopRole } from '@shortcut/core';
+
+export interface User {
+  id: string;
+  phone: string;
+  email: string | null;
+  name: string;
+  isPlatformAdmin: boolean;
+  smsOptIn: boolean;
+  createdAt: Date;
+}
+
+export type ShopStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
+export interface Shop {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  addressLine: string;
+  city: string;
+  postalCode: string;
+  country: string;
+  latitude: number | null;
+  longitude: number | null;
+  timezone: string;
+  phone: string;
+  currency: string;
+  status: ShopStatus;
+  statusReason: string;
+  policy: Partial<ShopPolicy>;
+  plan: string;
+  commissionBps: number;
+  createdAt: Date;
+  approvedAt: Date | null;
+}
+
+export interface Service {
+  id: string;
+  shopId: string;
+  name: string;
+  description: string;
+  durationMin: number;
+  bufferMin: number;
+  priceCents: number;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface Barber {
+  id: string;
+  shopId: string;
+  userId: string | null;
+  displayName: string;
+  bio: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface Booking {
+  id: string;
+  shopId: string;
+  barberId: string;
+  serviceId: string;
+  clientId: string | null;
+  clientName: string;
+  clientPhone: string;
+  startsAt: Date;
+  endsAt: Date;
+  blockedUntil: Date;
+  status: BookingStatus;
+  source: 'app' | 'web' | 'walk_in' | 'phone' | 'manual';
+  priceCents: number;
+  currency: string;
+  notes: string;
+  statusReason: string;
+  cancelledBy: 'client' | 'shop' | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** A booking joined with the names people need to read it. */
+export interface BookingView extends Booking {
+  shopName: string;
+  shopSlug: string;
+  shopTimezone: string;
+  shopAddress: string;
+  barberName: string;
+  serviceName: string;
+  durationMin: number;
+  hasReview: boolean;
+}
+
+export interface Membership {
+  shopId: string;
+  role: ShopRole;
+  /** The barber profile this user has in the shop, if any. */
+  barberId: string | null;
+}

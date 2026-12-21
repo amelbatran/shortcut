@@ -1,0 +1,35 @@
+{
+  "name": "@shortcut/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "notifications:run": "tsx --env-file-if-exists=../../.env scripts/run-notifications.ts"
+  },
+  "dependencies": {
+    "@shortcut/core": "workspace:*",
+    "@shortcut/db": "workspace:*",
+    "luxon": "^3.7.2",
+    "next": "16.5.3",
+    "postgres": "^4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.2.3",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
