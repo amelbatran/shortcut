@@ -1,7 +1,7 @@
 # Shortcut: Product & Technical Plan
 
-> Status: **Draft v0.2**: multi-vendor marketplace where **shops** are the vendors. This is a starting point to react to, not a final spec.
-> Open questions are collected at the bottom. Answering them will reshape parts of this plan.
+> Status: **Draft v0.3**: multi-vendor marketplace where **shops** are the vendors. Launch decisions settled on 16 Dec 2026 (see 1.1).
+> The questions still open are at the bottom.
 
 ## 1. Vision
 
@@ -10,7 +10,20 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 ### Marketplace model
 - **Vendors are shops, not individual barbers.** Only a shop can sign up and sell on Shortcut. Barbers are staff members inside a shop and do not have their own storefront, pricing or payouts.
 - Clients get one account and can book at any shop on the platform.
-- The platform onboards and approves shops, takes a commission and/or subscription, and handles payments and payouts to each shop.
+- The platform onboards and approves shops and charges each shop a monthly fee. Online payments and payouts to each shop come after launch.
+
+### 1.1 Launch decisions (16 Dec 2026)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Launch market | **Cairo, Egypt first.** Arabic and English from day one, with right-to-left layouts. Prices in EGP, shop time zone Africa/Cairo by default. |
+| 2 | How shops pay | **Free for the first 3 months, then one flat monthly fee per shop.** No per-booking commission at launch, since clients pay cash at the shop and a per-booking fee would be hard to collect. |
+| 3 | Shop approval | **A platform admin approves each shop by hand** at launch. Move to self-serve sign-up with checks afterwards once sign-ups are steady. |
+| 4 | Online payments | **Not in the MVP: clients pay at the shop.** Deposits and prepay come later through an Egyptian payment gateway (Paymob, Kashier or Geidea). Stripe is not an option, since it doesn't serve Egyptian businesses. |
+| 5 | One app or two | **One mobile app with a shop mode for staff**, plus the web dashboard for owners and managers. |
+| 6 | Barbers at 2+ shops | **Yes.** One person can work at several shops, with **one shared calendar** so they can never be booked twice at the same time. A shop sees only a "busy" block for another shop's bookings, never the client or service. |
+| 7 | Walk-ins | **Shops add walk-ins to the calendar at launch.** A live queue / wait-time screen comes later. |
+| 9 | Name | **"Shortcut" is final.** |
 
 ### Who uses it
 
@@ -20,7 +33,7 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 | **Shop owner** (the vendor) | Sign up the shop, set up the storefront, services and prices, add staff, set policies, receive payouts, see bookings and revenue across staff. Can own more than one location. |
 | **Shop manager** | Day-to-day running: manage staff schedules, the calendar, walk-ins and client issues. No access to payouts or billing. |
 | **Barber** (staff of a shop) | See and manage their own schedule, block time off, mark bookings complete or no-show. Cannot change shop prices or settings. |
-| **Platform admin (us)** | Approve and verify shops, set commission and plans, handle support, disputes and refunds, moderate reviews. |
+| **Platform admin (us)** | Approve and verify shops, set plans and monthly fees, handle support, disputes and refunds, moderate reviews. |
 
 ## 2. Scope
 
@@ -31,6 +44,8 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 - Shop storefront page, with its barbers listed inside it: photos, services, prices, durations, reviews, address and hours
 - Pick a service, then a barber (or "any available"), then a time slot, then confirm
 - Account via phone number (SMS OTP) or email; guest booking with a phone number
+- Arabic and English, with right-to-left layouts for Arabic
+- Payment at the shop (cash or the shop's own card machine); no online payment in the MVP
 - My bookings: upcoming and past, reschedule, cancel (within the shop's policy)
 - Reminders: confirmation, plus reminders 24h and 2h before (push and/or SMS)
 
@@ -39,6 +54,7 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 - Storefront: profile, photos, address, hours, services (name, price, duration, buffer)
 - Staff management: invite barbers and managers by phone or email, assign roles and which services each barber does
 - Weekly working hours per barber, breaks, time off, one-off overrides
+- A barber who also works at another shop shows as "busy" during their bookings there
 - Calendar (day/week) with bookings; add walk-ins and manual bookings
 - Booking notifications; accept automatically (default) or approve manually
 - Cancellation policy settings
@@ -46,12 +62,14 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 **Platform**
 - Booking engine with correct slot generation and no double-booking
 - Time-zone-safe scheduling
-- Basic admin panel: vendor approval queue, shop list, suspend/unsuspend, booking lookup
+- Basic admin panel: vendor approval queue (manual approval at launch), shop list, suspend/unsuspend, booking lookup
+- Shop billing basics: 3-month free period per shop, then a flat monthly fee (invoiced and marked paid by an admin at first)
 - Strict tenant isolation: one shop can never see another shop's clients, bookings or revenue
 
 ### v1.1 and later (not in MVP)
-- Online payments: deposits, prepay, no-show fees via Stripe Connect (each shop is a connected account; platform takes an application fee)
-- Vendor billing: subscription plans per shop and/or commission per booking
+- Online payments: deposits, prepay, no-show fees through an Egyptian gateway (Paymob, Kashier or Geidea), with each shop's money going to that shop. Check which gateway can split payments per shop before building.
+- Automatic monthly billing for shops through the same gateway
+- Self-serve shop sign-up with checks after going live
 - Multi-location shop groups (one owner, several shops)
 - Reviews and ratings after a completed appointment
 - Waitlist / "notify me if an earlier slot opens"
@@ -60,7 +78,6 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 - Analytics for shops (revenue, utilisation, rebooking rate)
 - Barber portfolio (photos of cuts) and style discovery
 - Calendar sync (Google/Apple) for barbers
-- Multi-language support
 - Walk-in queue / live wait-time display for shops
 
 ## 3. Key flows
@@ -69,7 +86,7 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 2. **Reschedule / cancel**: My bookings → booking → reschedule (same picker) or cancel (policy shown) → shop notified
 3. **Barber day**: open app → today's schedule → tap a booking (client info, notes, history) → mark complete or no-show
 4. **Vendor onboarding**: owner signs up → shop details and verification → admin approves → add services → invite staff and set their hours → publish storefront → share booking link / QR code
-5. **Staff invite**: owner invites a barber → barber accepts via link/SMS → sees only their own schedule in barber mode
+5. **Staff invite**: owner invites a barber → barber accepts via link/SMS → sees only their own schedule in shop mode. A barber already at another shop accepts with the same account, and their calendar covers both shops.
 
 The shop's **public booking link** (`shortcut.app/b/<shop>`) is a key growth lever: barbers put it in their Instagram bio, so the website must support booking without installing the app.
 
@@ -84,8 +101,9 @@ The defaults favour one language (TypeScript) everywhere and a small team.
 | Shared code | TypeScript monorepo (**pnpm + Turborepo**) | Shared types, validation (Zod), API client, UI tokens |
 | Backend / DB | **Supabase** (Postgres + Auth + Realtime + Storage) | Managed Postgres with row-level security, phone OTP auth, realtime calendar updates |
 | Server logic | Supabase Edge Functions or a small Node API (Hono/Fastify) | Booking transactions, notifications, webhooks |
-| Notifications | Expo Push + **Twilio** (SMS) + Resend (email) | Reminders are core to reducing no-shows |
-| Payments (v1.1) | **Stripe Connect** (Express accounts) | One connected account per shop; payouts go to shops, platform keeps an application fee. Shops pay their barbers themselves. |
+| Notifications | Expo Push + SMS + Resend (email) | Reminders are core to reducing no-shows. Pick an SMS provider with good delivery and prices in Egypt (Twilio or a local provider). |
+| Payments (v1.1) | **Egyptian gateway** (Paymob, Kashier or Geidea) | Not in the MVP. One gateway profile per shop so money goes to the shop; shops pay their barbers themselves. |
+| i18n | Arabic + English, RTL | Built in from the start, not added later |
 | Maps / search | Google Places or Mapbox; Postgres + PostGIS for "near me" | |
 | Jobs | Scheduled reminders via pg_cron or a queue | |
 | Hosting | Vercel (web), Supabase (backend), EAS (mobile builds) | |
@@ -98,7 +116,7 @@ The defaults favour one language (TypeScript) everywhere and a small team.
 ```
 shortcut/
 ├── apps/
-│   ├── mobile/        # Expo app (clients + barber mode)
+│   ├── mobile/        # Expo app (clients + shop mode for staff)
 │   └── web/           # Next.js: marketplace + storefronts, vendor dashboard, platform admin
 ├── packages/
 │   ├── core/          # Domain logic: slot generation, policies, types (pure TS, well tested)
@@ -114,11 +132,13 @@ shortcut/
 ```
 users            id, phone, email, name, is_platform_admin, created_at   -- every person, incl. clients
 shops            id, name, slug, address, geo(point), timezone, phone, photos, policy_json,
-                 status(pending|approved|suspended), stripe_account_id?, plan, commission_bps
+                 status(pending|approved|suspended), approved_by?, approved_at?,
+                 trial_ends_at, plan, monthly_fee_cents, gateway_account_id?   -- gateway is v1.1
 shop_members     shop_id, user_id, role(owner|manager|barber), invited_at, accepted_at
                  -- the tenant/permission table: what a user can do inside a shop
 barbers          id, shop_id, member_user_id?, display_name, bio, avatar, active
-                 -- bookable staff profile; can exist before the barber accepts an invite
+                 -- bookable staff profile, one per shop; can exist before the barber accepts an invite.
+                 -- Once accepted, member_user_id links the same person's profiles across shops.
 services         id, shop_id, name, duration_min, price_cents, currency, buffer_min, active
 barber_services  barber_id, service_id, price_override_cents?, duration_override_min?
 working_hours    id, barber_id, weekday, start_time, end_time            -- recurring weekly
@@ -134,19 +154,23 @@ notifications    id, booking_id, channel, type, scheduled_for, sent_at, status
 
 **No double-booking:** enforce it in the database with a Postgres exclusion constraint on `(barber_id, tstzrange(starts_at, ends_at))` for active bookings, not only in app code.
 
+**Barbers at several shops:** a person with profiles at two shops must not be double-booked across them. Store the person's user id on each booking (`barber_user_id`, set once the invite is accepted) and add a second exclusion constraint on `(barber_user_id, tstzrange(starts_at, ends_at))`. Slot generation subtracts the person's bookings at every shop. Other shops only receive busy time ranges, never booking details, so tenant isolation holds.
+
 ## 6. Booking engine: the hard part
 
 - **Slot generation** = working hours − exceptions − existing bookings (+ buffers), stepped by a slot interval (e.g. 15 min), filtered by service duration and booking window (e.g. bookable from 1h to 60 days ahead).
 - **"Any barber"**: union of slots across eligible barbers; assign on confirm (e.g. the least busy barber).
 - **Race conditions**: two people grabbing the same slot. Use a DB transaction plus the exclusion constraint; on conflict, return a friendly "slot just taken" message and fresh slots.
-- **Time zones**: store UTC (`timestamptz`), compute in the shop's time zone, and handle DST changes.
+- **Time zones**: store UTC (`timestamptz`), compute in the shop's time zone (Africa/Cairo at launch), and handle DST changes.
+- **Cross-shop barbers**: availability is per person, not per shop profile (see the data model).
 - Keep this logic in `packages/core` as pure functions with thorough unit tests.
 
 ## 7. Non-functional requirements
 
 - Booking flow loads fast on mobile data; public booking page Lighthouse score ≥ 90
-- Privacy: collect minimal client data, GDPR/CCPA-style data export and deletion, store consent for SMS
+- Privacy: collect minimal client data, data export and deletion in line with Egypt's personal data protection law, store consent for SMS
 - Accessibility: WCAG AA on web; dynamic type and screen-reader support on mobile
+- Localization: every screen works in Arabic (RTL) and English
 - Security: row-level security per shop (tenant) and per role; automated tests that try cross-shop access; rate-limit OTP and booking endpoints
 
 ## 8. Milestones (rough)
@@ -159,7 +183,7 @@ notifications    id, booking_id, channel, type, scheduled_for, sent_at, status
 | **3. Client side** | 4–6 | Public booking page (web), then mobile browse/book/manage |
 | **4. Notifications** | 6–7 | Confirmations, reminders, cancellation notices |
 | **5. Beta** | 8 | 3–5 pilot shops, feedback loop, bug bash, App Store / Play Store submission |
-| **6. v1.1** | 9+ | Payments and deposits, reviews, waitlist |
+| **6. v1.1** | 9+ | Payments and deposits through an Egyptian gateway, automatic shop billing, reviews, waitlist, live walk-in queue |
 
 ## 9. Success metrics
 
@@ -174,28 +198,26 @@ notifications    id, booking_id, channel, type, scheduled_for, sent_at, status
 
 | Risk | Mitigation |
 |---|---|
-| Shops won't switch from their current tool (Booksy, Fresha, Square, paper) | Free tier, painless import, booking link as an instant win |
-| Two-sided marketplace cold start | Recruit shops city by city; each shop brings its own clients via its booking link, so the marketplace has supply before discovery matters |
+| Shops won't switch from their current tool (paper, WhatsApp, Instagram DMs, other apps) | 3 months free, painless import, booking link as an instant win |
+| Two-sided marketplace cold start | Start in Cairo and recruit shops area by area; each shop brings its own clients via its booking link, so the marketplace has supply before discovery matters |
 | Data leaking between shops | RLS on every table, cross-tenant tests in CI |
 | Low-quality or fake vendors | Manual approval and verification before a shop goes live |
 | SMS costs | Push first, SMS as fallback; pass costs through on paid plans |
+| No-shows while there are no deposits | Reminders 24h and 2h before; shops can mark no-shows and see each client's history |
+| Manual approval slows growth | Target a same-day approval; switch to self-serve once volume grows |
 | Scheduling edge cases (DST, overlaps) | Pure-function engine, property-based tests |
 
 ## 11. Open questions
 
-1. **Target market and launch city/country?** This drives currency, SMS provider, payments and language.
-2. **Business model?** Monthly subscription per shop, commission per booking, or both? Free for clients?
-3. **Vendor approval:** manual review by us, or self-serve with checks afterwards?
-4. **Payments in MVP?** Deposits are the strongest no-show fix, but they add Stripe onboarding friction.
-5. **One app or two?** A single app with a "shop mode" for staff (proposed), or a separate vendor app?
-6. **Can a barber work at more than one shop?** The data model allows it (one user, several `shop_members` rows); confirm it's wanted.
-7. **Walk-ins / queueing:** important for the target shops?
-8. **Team and timeline:** who is building it, and is there a launch date?
-9. **Branding:** is the name "Shortcut" final? Any existing designs?
+Settled on 16 Dec 2026: questions 1–7 and the name (see 1.1). Still open:
+
+1. **Team and timeline:** who is building it, and is there a launch date?
+2. **Designs:** are there existing designs or a logo for Shortcut?
+3. **Monthly fee amount:** how much shops pay after the free 3 months.
 
 ## 12. Next steps
 
 1. Answer the open questions above
-2. Low-fidelity wireframes for the booking flow and the barber calendar
+2. Low-fidelity wireframes for the booking flow and the barber calendar, in Arabic and English
 3. Scaffold the monorepo (Phase 0)
-4. Build and test the slot engine first: everything else depends on it
+4. Build and test the slot engine first, including cross-shop availability: everything else depends on it
