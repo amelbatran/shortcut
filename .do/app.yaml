@@ -1,0 +1,53 @@
+# DigitalOcean App Platform spec. Create the app with:
+#   doctl apps create --spec .do/app.yaml
+# then set SESSION_SECRET and PAYMENTS_ENCRYPTION_KEY (Settings → web → Environment
+# variables, encrypted), or fill them in below before creating it. See docs/DEPLOY.md.
+name: shortcut
+region: fra # Frankfurt: the closest App Platform region to Cairo
+
+databases:
+  - name: db
+    engine: PG
+    version: "16"
+    production: false # a dev database; switch to a managed cluster before real launch
+
+services:
+  - name: web
+    dockerfile_path: Dockerfile
+    github:
+      repo: amelbatran/shortcut
+      branch: claude/amazing-allen-a3s3g5
+      deploy_on_push: true
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    health_check:
+      http_path: /api/health
+      initial_delay_seconds: 10
+    envs:
+      - { key: DATABASE_URL, scope: RUN_TIME, value: "${db.DATABASE_URL}" }
+      - { key: APP_URL, scope: RUN_TIME, value: "${APP_URL}" }
+      - { key: SESSION_SECRET, scope: RUN_TIME, type: SECRET, value: "" }
+      - { key: PAYMENTS_ENCRYPTION_KEY, scope: RUN_TIME, type: SECRET, value: "" }
+      - { key: DEFAULT_COUNTRY_CODE, scope: RUN_TIME, value: "20" }
+      - { key: PLATFORM_ADMIN_PHONES, scope: RUN_TIME, value: "+15550000000" }
+      # No SMS provider yet: sign-in codes are shown on screen. Demo only; set the
+      # TWILIO_* variables (and remove this) before real clients use it.
+      - { key: SHOW_DEV_CODES, scope: RUN_TIME, value: "true" }
+      - { key: SHOP_MONTHLY_FEE, scope: RUN_TIME, value: "500" }
+      - { key: PLATFORM_CURRENCY, scope: RUN_TIME, value: "EGP" }
+
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY # runs before each new version goes live
+    dockerfile_path: Dockerfile
+    github:
+      repo: amelbatran/shortcut
+      branch: claude/amazing-allen-a3s3g5
+      deploy_on_push: true
+    run_command: /app/deploy/release.sh
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - { key: DATABASE_URL, scope: RUN_TIME, value: "${db.DATABASE_URL}" }
+      # Loads the demo Cairo shops once, into an empty database. Set to "false" for a clean launch.
+      - { key: SEED_DEMO, scope: RUN_TIME, value: "true" }

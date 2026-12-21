@@ -69,6 +69,10 @@ Things worth knowing:
 - **Online payment is optional and admin-controlled.** The platform admin chooses Paymob, Kashier or Geidea at `/admin/payments` (test or live keys, stored encrypted). Each shop then chooses: pay at the shop, optional online payment, a deposit, or the full price. A booking that needs payment holds its slot for 15 minutes; nobody is notified until the gateway's signed callback says it is paid. Late payments, in-time cancellations and shop declines are refunded automatically. With no gateway on, everyone pays at the shop. See [Payments](#payments).
 - **Languages.** English source text is the key (`t('Book now')`); Arabic lives in `packages/core/src/i18n/ar/`. Choice order: saved choice, then the browser or device language, then Arabic.
 
+## Deploying
+
+DigitalOcean App Platform: [`.do/app.yaml`](.do/app.yaml) and [docs/DEPLOY.md](docs/DEPLOY.md). Any Docker host works too (`Dockerfile`).
+
 ## Configuration
 
 See `.env.example`. The main settings:
