@@ -1,0 +1,153 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { DateTime } from 'luxon';
+import { formatDuration, formatPrice } from '@shortcut/core';
+import { Button, Chip, Empty, ErrorText, Eyebrow, Loading, Muted, Screen, s } from '@/components/ui';
+import { api, ApiError, type Booking, type Slot, type Storefront } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { useApi } from '@/lib/useApi';
+import { colors } from '@/theme';
+
+const ANY = 'any';
+
+export default function Book() {
+  const params = useLocalSearchParams<{ slug: string; serviceId?: string; barberId?: string; rescheduleId?: string }>();
+  const { user } = useAuth();
+  const { data } = useApi<Storefront>(`/api/v1/shops/${params.slug}`);
+  const zone = data?.shop.timezone ?? 'UTC';
+  const today = useMemo(() => DateTime.now().setZone(zone).startOf('day'), [zone]);
+  const [serviceId, setServiceId] = useState(params.serviceId ?? '');
+  const [barberId, setBarberId] = useState(params.barberId ?? ANY);
+  const [date, setDate] = useState('');
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    if (!serviceId) {
+      const forBarber = data.barbers.find((b) => b.id === params.barberId);
+      setServiceId(data.services.find((x) => !forBarber || forBarber.serviceIds.includes(x.id))?.id ?? '');
+    }
+    if (!date) setDate(today.toISODate()!);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadSlots() {
+    if (!data || !serviceId || !date) return;
+    setSlots(null);
+    setPicked(null);
+    const qs = new URLSearchParams({ serviceId, date });
+    if (barberId !== ANY) qs.set('barberId', barberId);
+    if (params.rescheduleId) qs.set('excludeBookingId', params.rescheduleId);
+    try {
+      setSlots((await api<{ slots: Slot[] }>(`/api/v1/shops/${data.shop.id}/availability?${qs}`)).slots);
+    } catch (e) {
+      setSlots([]);
+      setError(e instanceof Error ? e.message : 'Could not load times');
+    }
+  }
+  useEffect(() => {
+    void loadSlots();
+  }, [serviceId, barberId, date, data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!data) return <Screen><Loading /></Screen>;
+  const service = data.services.find((x) => x.id === serviceId);
+  const barbers = data.barbers.filter((b) => b.serviceIds.includes(serviceId));
+  const days = Array.from({ length: Math.min(data.shop.policy.bookingWindowDays, 21) }, (_, i) => today.plus({ days: i }));
+
+  async function confirm() {
+    if (!picked || !data) return;
+    if (!user) return router.push('/login');
+    setBusy(true);
+    setError(null);
+    try {
+      const body = { startsAt: picked, ...(barberId !== ANY ? { barberId } : {}) };
+      const r = params.rescheduleId
+        ? await api<{ booking: Booking }>(`/api/v1/bookings/${params.rescheduleId}/reschedule`, { method: 'POST', body })
+        : await api<{ booking: Booking }>('/api/v1/bookings', { method: 'POST', body: { ...body, shopId: data.shop.id, serviceId, notes } });
+      router.replace(`/booking/${r.booking.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not book');
+      if (e instanceof ApiError && e.code === 'slot_taken') void loadSlots();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen
+      footer={
+        <>
+          {error ? <ErrorText>{error}</ErrorText> : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Muted small>
+              {service ? `${service.name} · ${formatDuration(service.durationMin)}` : ''}
+              {picked ? ` · ${DateTime.fromISO(picked).setZone(zone).toFormat('ccc d LLL, h:mm a')}` : ''}
+            </Muted>
+            {service ? <Text style={{ fontWeight: '600', color: colors.ink }}>{formatPrice(service.priceCents, data.shop.currency)}</Text> : null}
+          </View>
+          <Button
+            variant="primary"
+            title={!user ? 'Sign in to book' : params.rescheduleId ? 'Move booking' : data.shop.policy.autoConfirm ? 'Confirm booking' : 'Request booking'}
+            onPress={confirm}
+            busy={busy}
+            disabled={!picked && Boolean(user)}
+          />
+        </>
+      }
+    >
+      <Stack.Screen options={{ title: params.rescheduleId ? 'Move booking' : data.shop.name }} />
+      {!params.rescheduleId ? (
+        <>
+          <Eyebrow>Service</Eyebrow>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {data.services.map((x) => <Chip key={x.id} label={`${x.name} · ${formatPrice(x.priceCents, data.shop.currency)}`} on={x.id === serviceId} onPress={() => setServiceId(x.id)} />)}
+          </ScrollView>
+        </>
+      ) : null}
+      <Eyebrow>Barber</Eyebrow>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <Chip label="Any available" on={barberId === ANY} onPress={() => setBarberId(ANY)} />
+        {barbers.map((b) => <Chip key={b.id} label={b.displayName} on={b.id === barberId} onPress={() => setBarberId(b.id)} />)}
+      </ScrollView>
+      <Eyebrow>Date</Eyebrow>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        {days.map((d) => {
+          const iso = d.toISODate()!;
+          const on = iso === date;
+          return (
+            <Pressable key={iso} onPress={() => setDate(iso)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.toFormat('cccc d LLLL')}
+              style={{ width: 48, height: 64, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.ink : colors.line, backgroundColor: on ? colors.ink : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 11, color: on ? '#fff' : colors.ink }}>{d.toFormat('ccc')}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: on ? '#fff' : colors.ink }}>{d.toFormat('d')}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <Eyebrow>Available times</Eyebrow>
+      {slots === null ? <Loading /> : slots.length === 0 ? <Empty>No free times on this day. Try another day.</Empty> : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {slots.map((slot) => {
+            const on = picked === slot.startsAt;
+            return (
+              <Pressable key={slot.startsAt} onPress={() => setPicked(slot.startsAt)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                style={{ width: '31%', minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accent : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: on ? '#fff' : colors.ink, fontWeight: '500' }}>{DateTime.fromISO(slot.startsAt).setZone(zone).toFormat('h:mm a')}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {!params.rescheduleId ? (
+        <View style={{ gap: 6 }}>
+          <Eyebrow>Notes for the barber</Eyebrow>
+          <TextInput style={[s.input, { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 }]} multiline maxLength={500} value={notes} onChangeText={setNotes} placeholder="Optional" placeholderTextColor={colors.muted} accessibilityLabel="Notes for the barber" />
+        </View>
+      ) : null}
+      <Muted small>Free cancellation up to {data.shop.policy.cancelWindowHours} hours before · Pay at the shop</Muted>
+    </Screen>
+  );
+}

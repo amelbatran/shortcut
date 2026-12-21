@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Shortcut",
+    "slug": "shortcut",
+    "scheme": "shortcut",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F4F0",
+    "ios": { "bundleIdentifier": "app.shortcut.client", "supportsTablet": true },
+    "android": { "package": "app.shortcut.client", "adaptiveIcon": { "backgroundColor": "#15171A" } },
+    "web": { "bundler": "metro" },
+    "plugins": ["expo-router", "expo-secure-store", "expo-status-bar", ["expo-notifications", { "color": "#C2361F" }]],
+    "experiments": { "typedRoutes": false }
+  }
+}
