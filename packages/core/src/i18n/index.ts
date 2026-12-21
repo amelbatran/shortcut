@@ -48,17 +48,22 @@ export function pickLocale(header: string | null | undefined, fallback: Locale =
 }
 
 /**
- * Fills {placeholders}. In Arabic, text values (names, addresses, links) are
- * wrapped in Unicode isolates so Latin text keeps its own direction: without
- * them "Mohamed A." shows as ".Mohamed A" inside an Arabic sentence.
+ * Fills {placeholders}. Text values (names, addresses) are wrapped in Unicode
+ * isolates so they keep their own direction: without them "Mohamed A." shows as
+ * ".Mohamed A" inside an Arabic sentence, and an Arabic service name pulls the
+ * numbers next to it out of order inside an English one.
  */
-function fill(text: string, vars?: Vars, isolate = false): string {
+const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+
+/** In Arabic every text value is isolated; in English only right-to-left ones need it. */
+function fill(text: string, vars?: Vars, isolate: 'all' | 'rtl' | 'none' = 'none'): string {
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (m, k: string) => {
     if (!(k in vars)) return m;
     const v = vars[k]!;
     // Links stay bare so phones still recognise them in texts.
-    return isolate && typeof v === 'string' && v && !/^https?:\/\//.test(v) ? `\u2068${v}\u2069` : String(v);
+    const wrap = typeof v === 'string' && v && !/^https?:\/\//.test(v) && (isolate === 'all' || (isolate === 'rtl' && RTL.test(v)));
+    return wrap ? `\u2068${v}\u2069` : String(v);
   });
 }
 
@@ -113,12 +118,12 @@ export function createI18n(locale: Locale): I18n {
     tag,
     t: (key, vars) => {
       const v = lookup(key);
-      return fill(typeof v === 'string' ? v : v.other, vars, locale === 'ar');
+      return fill(typeof v === 'string' ? v : v.other, vars, locale === 'ar' ? 'all' : 'rtl');
     },
     tn: (key, n, vars) => {
       const v = lookup(key);
       const text = typeof v === 'string' ? v : (n === 0 && v.zero) || v[rules.select(n) as keyof Plural] || v.other;
-      return fill(text, { n, ...vars }, locale === 'ar');
+      return fill(text, { n, ...vars }, locale === 'ar' ? 'all' : 'rtl');
     },
     price: (cents, currency) => formatPrice(cents, currency, tag),
     duration: (minutes) => {

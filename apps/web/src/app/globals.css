@@ -57,7 +57,7 @@ img { max-width: 100%; }
 .between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(var(--min, 300px), 1fr)); }
-.page { padding: 28px 0 120px; }
+.page { padding-block: 28px 120px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .tiny { font-size: 12px; }

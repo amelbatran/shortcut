@@ -9,10 +9,11 @@ const tomorrow = () => {
 test.describe('shop staff and admin', () => {
   test('an owner can sign out from the dashboard', async ({ page }) => {
     await page.goto('/login?next=/dashboard');
-    await signIn(page, '+15550000001');
-    await page.getByRole('link', { name: /Zamalek Barber House/ }).click();
-    await page.waitForURL(/\/dashboard\/[0-9a-f-]{36}/);
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signIn(page, '+15550000003'); // its own demo owner, so other tests keep their sign-in quota
+    // One shop opens its dashboard straight away; several show a picker first.
+    await page.locator('.sidebar, .shop-card').first().waitFor();
+    if (await page.locator('.shop-card').count()) await page.locator('.shop-card').first().click();
+    await page.locator('.sidebar').getByRole('button', { name: 'Sign out' }).click();
     await page.waitForURL((u) => u.pathname === '/');
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await page.goto('/dashboard');

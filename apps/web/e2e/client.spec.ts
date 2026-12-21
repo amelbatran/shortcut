@@ -2,6 +2,17 @@ import { expect, test } from '@playwright/test';
 import { freshPhone, signIn, watchErrors } from './helpers';
 
 test.describe('client', () => {
+  test('pages keep side padding on phones @phone', async ({ page }) => {
+    for (const path of ['/', '/s/zamalek-barber-house/book', '/login', '/bookings']) {
+      await page.goto(path);
+      const content = page.locator('.container.page').first();
+      const pad = await content.evaluate((e) => parseFloat(getComputedStyle(e).paddingInlineStart));
+      expect(pad, path).toBeGreaterThanOrEqual(16);
+      const box = (await content.boundingBox())!;
+      expect(box.x + box.width, path).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+    }
+  });
+
   test('books a cut from explore to confirmation @phone', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');

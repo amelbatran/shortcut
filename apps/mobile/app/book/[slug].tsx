@@ -97,7 +97,7 @@ export default function Book() {
           {error ? <ErrorText>{error}</ErrorText> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Muted small>
-              {service ? `${service.name} · ${duration(service.durationMin)}` : ''}
+              {service ? `\u2068${service.name}\u2069 · ${duration(service.durationMin)}` : ''}
               {picked ? ` · ${dates.dayTime(picked, zone)}` : ''}
             </Muted>
             {service ? <Text style={{ fontWeight: '600', color: colors.ink }}>{price(service.priceCents, data.shop.currency)}</Text> : null}
@@ -117,7 +117,7 @@ export default function Book() {
         <>
           <Eyebrow>{t('Service')}</Eyebrow>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {data.services.map((x) => <Chip key={x.id} label={`${x.name} · ${price(x.priceCents, data.shop.currency)}`} on={x.id === serviceId} onPress={() => setServiceId(x.id)} />)}
+            {data.services.map((x) => <Chip key={x.id} label={`\u2068${x.name}\u2069 · ${price(x.priceCents, data.shop.currency)}`} on={x.id === serviceId} onPress={() => setServiceId(x.id)} />)}
           </ScrollView>
         </>
       ) : null}

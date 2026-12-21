@@ -151,7 +151,7 @@ export function BookingPicker(p: Props) {
           <div className="chips" role="group" aria-label={t('Service')}>
             {p.services.map((s) => (
               <button key={s.id} type="button" className="chip" aria-pressed={s.id === serviceId} onClick={() => setServiceId(s.id)}>
-                {s.name} · {price(s.priceCents, p.shop.currency)}
+                <bdi>{s.name}</bdi> · {price(s.priceCents, p.shop.currency)}
               </button>
             ))}
           </div>
@@ -224,7 +224,7 @@ export function BookingPicker(p: Props) {
           {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
           <div className="row between small">
             <span className="muted">
-              {service ? `${service.name} · ${duration(service.durationMin)} · ${barberLabel}` : t('Pick a service')}
+              {service ? <><bdi>{service.name}</bdi> · {duration(service.durationMin)} · <bdi>{barberLabel}</bdi></> : t('Pick a service')}
               {pickedLabel ? ` · ${pickedLabel}` : ''}
             </span>
             {service ? <span className="strong">{price(service.priceCents, p.shop.currency)}</span> : null}

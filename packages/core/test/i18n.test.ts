@@ -56,11 +56,13 @@ describe('i18n', () => {
 });
 
 describe('mixed-direction text', () => {
-  it('isolates Latin values inside Arabic sentences, not in English', () => {
+  it('isolates names in both languages, but never links', () => {
     const ar = createI18n('ar').t('{shop} confirmed your {service} on {when}. {link}', { shop: 'Zamalek', service: 'Fade', when: 'x', link: 'y' });
     expect(ar).toContain('\u2068Zamalek\u2069');
     const sms = createI18n('ar').t('{shop} confirmed your {service} on {when}. {link}', { shop: 'Z', service: 'F', when: 'x', link: 'https://shortcut.app/b/1' });
     expect(sms.endsWith('https://shortcut.app/b/1')).toBe(true);
-    expect(createI18n('en').t('Hi {name}', { name: 'Ali' })).toBe('Hi Ali');
+    // An Arabic service name in an English sentence keeps its numbers in order.
+    expect(createI18n('en').t('{service} with {barber}', { service: 'فيد سيجنتشر', barber: 'Karim' })).toBe('\u2068فيد سيجنتشر\u2069 with Karim');
+    expect(createI18n('en').t('Hi {n}', { n: 3 })).toBe('Hi 3');
   });
 });
