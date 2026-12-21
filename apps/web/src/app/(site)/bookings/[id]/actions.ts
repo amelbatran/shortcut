@@ -10,6 +10,6 @@ export async function reviewAction(_: ActionState, fd: FormData): Promise<Action
     const id = str(fd, 'bookingId');
     await createReview(await getCurrentUser(), id, { rating: num(fd, 'rating'), comment: str(fd, 'comment') });
     revalidatePath(`/bookings/${id}`);
-    return 'Thanks! Your review is posted.';
+    return 'Thanks! Your review is posted.'; // translated by safely()
   });
 }

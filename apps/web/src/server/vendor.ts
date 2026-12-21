@@ -145,8 +145,8 @@ export async function listStaff(user: User | null, shopId: string, sql: Db = db(
   const members = await sql<{ userId: string; name: string; phone: string; role: string }[]>`
     SELECT m.user_id, u.name, u.phone, m.role FROM shop_members m JOIN users u ON u.id = m.user_id
     WHERE m.shop_id = ${shopId} ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, u.name`;
-  const invites = await sql<{ id: string; phone: string; role: string; barberId: string | null; createdAt: Date }[]>`
-    SELECT id, phone, role, barber_id, created_at FROM staff_invites
+  const invites = await sql<{ id: string; phone: string; role: string; barberId: string | null; createdAt: Date; lastError: string }[]>`
+    SELECT id, phone, role, barber_id, created_at, last_error FROM staff_invites
     WHERE shop_id = ${shopId} AND accepted_at IS NULL AND revoked_at IS NULL ORDER BY created_at DESC`;
   return { barbers, members, invites };
 }

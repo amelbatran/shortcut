@@ -6,8 +6,11 @@ import { BackIcon } from '@/components/icons';
 import { AppError } from '@/server/errors';
 import { getCurrentUser } from '@/server/session';
 import { getStorefront } from '@/server/shops';
+import { getI18n } from '@/lib/i18n';
 
-export const metadata = { title: 'Book' };
+export async function generateMetadata() {
+  return { title: (await getI18n()).t('Book') };
+}
 
 export default async function BookPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ service?: string; barber?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
@@ -15,7 +18,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
     if (e instanceof AppError && e.code === 'not_found') notFound();
     throw e;
   });
-  const user = await getCurrentUser();
+  const [user, { t }] = await Promise.all([getCurrentUser(), getI18n()]);
   const policy = resolvePolicy(s.shop.policy);
   const barber = s.barbers.find((b) => b.id === sp.barber);
   const serviceId = sp.service ?? (barber ? s.services.find((x) => barber.serviceIds.includes(x.id))?.id : undefined);
@@ -23,14 +26,14 @@ export default async function BookPage({ params, searchParams }: { params: Promi
   return (
     <div className="container narrow page stack" style={{ ['--gap' as string]: '22px', paddingBottom: 40 }}>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
-        <Link href={`/s/${s.shop.slug}`} className="icon-btn" aria-label={`Back to ${s.shop.name}`}><BackIcon /></Link>
+        <Link href={`/s/${s.shop.slug}`} className="icon-btn" aria-label={t('Back to {shop}', { shop: s.shop.name })}><BackIcon /></Link>
         <div className="stack" style={{ ['--gap' as string]: '2px' }}>
-          <h1 style={{ fontSize: 22 }}>Book at {s.shop.name}</h1>
-          <span className="small muted">{s.shop.addressLine}, {s.shop.city} · times shown in shop time</span>
+          <h1 style={{ fontSize: 22 }}>{t('Book at {shop}', { shop: s.shop.name })}</h1>
+          <span className="small muted">{s.shop.addressLine}, {s.shop.city} · {t('times shown in shop time')}</span>
         </div>
       </div>
       {s.services.length === 0 ? (
-        <div className="empty">This shop is not taking online bookings yet.</div>
+        <div className="empty">{t('This shop is not taking online bookings yet.')}</div>
       ) : (
         <BookingPicker
           shop={{ id: s.shop.id, name: s.shop.name, timezone: s.shop.timezone, currency: s.shop.currency, bookingWindowDays: policy.bookingWindowDays, cancelWindowHours: policy.cancelWindowHours, autoConfirm: policy.autoConfirm }}

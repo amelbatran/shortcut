@@ -4,9 +4,11 @@ import { Button, ErrorText, Field, H2, Muted, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { View, Text } from 'react-native';
 import { colors } from '@/theme';
+import { useI18n } from '@/lib/i18n';
 
 export default function Login() {
   const { requestCode, verify } = useAuth();
+  const { t } = useI18n();
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -24,7 +26,7 @@ export default function Login() {
       setDevCode(r.devCode);
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send a code');
+      setError(e instanceof Error ? e.message : t('Could not send a code'));
     } finally {
       setBusy(false);
     }
@@ -37,7 +39,7 @@ export default function Login() {
       await verify(phone, code, name.trim() || undefined);
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'That code did not work');
+      setError(e instanceof Error ? e.message : t('That code did not work'));
     } finally {
       setBusy(false);
     }
@@ -45,26 +47,26 @@ export default function Login() {
 
   return step === 'phone' ? (
     <Screen>
-      <H2>Sign in with your phone</H2>
-      <Muted>We text you a 6-digit code. No password needed.</Muted>
-      <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(555) 123-4567" />
-      <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" placeholder="So the barber knows who to expect" />
+      <H2>{t('Sign in with your phone')}</H2>
+      <Muted>{t('We text you a 6-digit code. No password needed.')}</Muted>
+      <Field label={t('Mobile number')} ltr value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="010 1234 5678" />
+      <Field label={t('Your name')} value={name} onChangeText={setName} autoComplete="name" placeholder={t('So the barber knows who to expect')} />
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <Button title="Text me a code" onPress={send} busy={busy} disabled={phone.trim().length < 7} />
+      <Button title={t('Text me a code')} onPress={send} busy={busy} disabled={phone.trim().length < 7} />
     </Screen>
   ) : (
     <Screen>
-      <H2>Enter your code</H2>
-      <Muted>Sent to {phone}.</Muted>
+      <H2>{t('Enter your code')}</H2>
+      <Muted>{t('Sent to')} <Text style={{ writingDirection: 'ltr' }}>{phone}</Text>.</Muted>
       {devCode ? (
         <View style={{ backgroundColor: colors.warnSoft, padding: 12, borderRadius: 12 }}>
-          <Text style={{ color: colors.warn }}>Development mode: no SMS is sent. Your code is {devCode}.</Text>
+          <Text style={{ color: colors.warn }}>{t('Development mode: no SMS is sent. Your code is')} <Text style={{ fontWeight: '700', writingDirection: 'ltr' }}>{devCode}</Text></Text>
         </View>
       ) : null}
-      <Field label="6-digit code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="sms-otp" autoFocus style={{ fontSize: 22, letterSpacing: 6 }} />
+      <Field label={t('6-digit code')} ltr value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="sms-otp" autoFocus style={{ fontSize: 22, letterSpacing: 6 }} />
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <Button title="Sign in" onPress={check} busy={busy} disabled={code.length !== 6} />
-      <Button title="Change number" variant="outline" onPress={() => setStep('phone')} />
+      <Button title={t('Sign in')} onPress={check} busy={busy} disabled={code.length !== 6} />
+      <Button title={t('Change number')} variant="outline" onPress={() => setStep('phone')} />
     </Screen>
   );
 }

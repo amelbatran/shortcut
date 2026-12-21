@@ -49,3 +49,20 @@ export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter((p) => /[A-Za-z0-9]/.test(p));
   return parts.slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
 }
+
+/** Search words that mean the same thing in English and Egyptian Arabic. */
+const SYNONYMS: string[][] = [
+  ['fade', 'فيد', 'فييد'],
+  ['beard', 'ذقن', 'دقن', 'لحية', 'لحيه'],
+  ['shave', 'حلاقة', 'موس'],
+  ['kids', 'kid', 'أطفال', 'اطفال', 'طفل'],
+  ['haircut', 'cut', 'قصة', 'قص', 'شعر'],
+];
+
+/** A search query and the words that mean the same in the other language. */
+export function searchTerms(q: string): string[] {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return [];
+  const group = SYNONYMS.find((g) => g.some((w) => w === needle));
+  return group ? [...new Set([needle, ...group])] : [needle];
+}

@@ -54,3 +54,13 @@ describe('i18n', () => {
     expect(broken).toEqual([]);
   });
 });
+
+describe('mixed-direction text', () => {
+  it('isolates Latin values inside Arabic sentences, not in English', () => {
+    const ar = createI18n('ar').t('{shop} confirmed your {service} on {when}. {link}', { shop: 'Zamalek', service: 'Fade', when: 'x', link: 'y' });
+    expect(ar).toContain('\u2068Zamalek\u2069');
+    const sms = createI18n('ar').t('{shop} confirmed your {service} on {when}. {link}', { shop: 'Z', service: 'F', when: 'x', link: 'https://shortcut.app/b/1' });
+    expect(sms.endsWith('https://shortcut.app/b/1')).toBe(true);
+    expect(createI18n('en').t('Hi {name}', { name: 'Ali' })).toBe('Hi Ali');
+  });
+});

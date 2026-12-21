@@ -1,18 +1,17 @@
 import { Linking, Pressable, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { formatDuration, formatPrice, initials } from '@shortcut/core';
+import { initials } from '@shortcut/core';
 import { Button, Card, ErrorText, H1, H2, Loading, Muted, Screen, s, Tile } from '@/components/ui';
 import { api, type Storefront } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
-import { clock } from '@/lib/time';
+import { useI18n } from '@/lib/i18n';
 import { colors } from '@/theme';
-
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Shop() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { user } = useAuth();
+  const { t, tn, date, price, duration } = useI18n();
   const { data, error, reload } = useApi<Storefront>(`/api/v1/shops/${slug}`);
   if (error) return <Screen><ErrorText>{error}</ErrorText></Screen>;
   if (!data) return <Screen><Loading /></Screen>;
@@ -25,33 +24,33 @@ export default function Shop() {
   }
 
   return (
-    <Screen footer={<Button title="Book an appointment" variant="primary" onPress={() => router.push(`/book/${shop.slug}`)} />}>
-      <Stack.Screen options={{ title: shop.name, headerRight: () => <Button small variant="outline" title={data.isFavorite ? 'Saved' : 'Save'} onPress={toggleSave} /> }} />
+    <Screen footer={<Button title={t('Book an appointment')} variant="primary" onPress={() => router.push(`/book/${shop.slug}`)} />}>
+      <Stack.Screen options={{ title: shop.name, headerRight: () => <Button small variant="outline" title={data.isFavorite ? t('Saved') : t('Save')} onPress={toggleSave} /> }} />
       <Card dark style={{ gap: 12 }}>
         <View style={s.row}>
           <Tile name={shop.name} index={1} size={64} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ color: '#fff', fontSize: 24, fontWeight: '700' }}>{shop.name}</Text>
-            <Text style={{ color: colors.mutedOnInk, fontSize: 13 }}>{data.rating ? `★ ${data.rating.toFixed(1)} (${data.reviewCount} reviews)` : 'New on Shortcut'}</Text>
+            <Text style={{ color: colors.mutedOnInk, fontSize: 13 }}>{data.rating ? `★ ${data.rating.toFixed(1)} (${tn('{n} reviews', data.reviewCount)})` : t('New on Shortcut')}</Text>
           </View>
         </View>
         <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name}, ${shop.addressLine}, ${shop.city}`)}`)}>
-          <Text style={{ color: colors.mutedOnInk, fontSize: 13 }}>{shop.addressLine}, {shop.city} · {data.barbers.length} barbers</Text>
+          <Text style={{ color: colors.mutedOnInk, fontSize: 13 }}>{shop.addressLine}, {shop.city} · {tn('{n} barbers', data.barbers.length)}</Text>
         </Pressable>
       </Card>
 
-      <H2>Services</H2>
+      <H2>{t('Services')}</H2>
       {data.services.map((svc) => (
         <View key={svc.id} style={[s.card, s.row]}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontWeight: '600', color: colors.ink }}>{svc.name}</Text>
-            <Muted small>{formatDuration(svc.durationMin)} · {formatPrice(svc.priceCents, shop.currency)}</Muted>
+            <Muted small>{duration(svc.durationMin)} · {price(svc.priceCents, shop.currency)}</Muted>
           </View>
-          <Button small variant="outline" title="Book" onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: shop.slug, serviceId: svc.id } })} />
+          <Button small variant="outline" title={t('Book')} onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: shop.slug, serviceId: svc.id } })} />
         </View>
       ))}
 
-      <H2>Barbers</H2>
+      <H2>{t('Barbers')}</H2>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {data.barbers.map((b, i) => (
           <Pressable key={b.id} onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: shop.slug, barberId: b.id } })} style={{ alignItems: 'center', gap: 6, width: 72 }}>
@@ -63,7 +62,7 @@ export default function Shop() {
         ))}
       </View>
 
-      {data.reviews.length ? <H2>Reviews</H2> : null}
+      {data.reviews.length ? <H2>{t('Reviews')}</H2> : null}
       {data.reviews.slice(0, 5).map((r) => (
         <Card key={r.id} style={{ gap: 4 }}>
           <Text style={{ fontWeight: '600', color: colors.ink }}>{'★'.repeat(r.rating)} {r.clientName}</Text>
@@ -71,14 +70,14 @@ export default function Shop() {
         </Card>
       ))}
 
-      <H2>Hours</H2>
+      <H2>{t('Hours')}</H2>
       <Card style={{ gap: 6 }}>
-        {DAYS.map((d, i) => {
-          const h = data.hours.find((x) => x.weekday === i + 1);
+        {[1, 2, 3, 4, 5, 6, 7].map((wd) => {
+          const h = data.hours.find((x) => x.weekday === wd);
           return (
-            <View key={d} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Muted>{d}</Muted>
-              <Text style={{ color: colors.ink }}>{h ? `${clock(h.open)} – ${clock(h.close)}` : 'Closed'}</Text>
+            <View key={wd} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Muted>{date.weekday(wd, 'short')}</Muted>
+              <Text style={{ color: colors.ink }}>{h ? `${date.clock(h.open)} – ${date.clock(h.close)}` : t('Closed')}</Text>
             </View>
           );
         })}

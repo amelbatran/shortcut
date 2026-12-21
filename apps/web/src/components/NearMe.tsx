@@ -2,10 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useI18n } from '@/lib/i18n-client';
 
 /** Asks the browser for a location and sorts shops by distance. */
 export function NearMe({ active, q }: { active: boolean; q: string }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [state, setState] = useState<'idle' | 'busy' | 'denied'>('idle');
   return (
     <button
@@ -22,7 +24,7 @@ export function NearMe({ active, q }: { active: boolean; q: string }) {
         );
       }}
     >
-      {state === 'busy' ? 'Locating…' : state === 'denied' ? 'Location off' : 'Near me'}
+      {state === 'busy' ? t('Locating…') : state === 'denied' ? t('Location off') : t('Near me')}
     </button>
   );
 }

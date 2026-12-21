@@ -47,9 +47,19 @@ export function pickLocale(header: string | null | undefined, fallback: Locale =
   return ranked.map((x) => x.lang).find(isLocale) ?? fallback;
 }
 
-function fill(text: string, vars?: Vars): string {
+/**
+ * Fills {placeholders}. In Arabic, text values (names, addresses, links) are
+ * wrapped in Unicode isolates so Latin text keeps its own direction: without
+ * them "Mohamed A." shows as ".Mohamed A" inside an Arabic sentence.
+ */
+function fill(text: string, vars?: Vars, isolate = false): string {
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => {
+    if (!(k in vars)) return m;
+    const v = vars[k]!;
+    // Links stay bare so phones still recognise them in texts.
+    return isolate && typeof v === 'string' && v && !/^https?:\/\//.test(v) ? `\u2068${v}\u2069` : String(v);
+  });
 }
 
 const FORMATS: Record<Locale, { long: string; dayTime: string }> = {
@@ -103,12 +113,12 @@ export function createI18n(locale: Locale): I18n {
     tag,
     t: (key, vars) => {
       const v = lookup(key);
-      return fill(typeof v === 'string' ? v : v.other, vars);
+      return fill(typeof v === 'string' ? v : v.other, vars, locale === 'ar');
     },
     tn: (key, n, vars) => {
       const v = lookup(key);
       const text = typeof v === 'string' ? v : (n === 0 && v.zero) || v[rules.select(n) as keyof Plural] || v.other;
-      return fill(text, { n, ...vars });
+      return fill(text, { n, ...vars }, locale === 'ar');
     },
     price: (cents, currency) => formatPrice(cents, currency, tag),
     duration: (minutes) => {

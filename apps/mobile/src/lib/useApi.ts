@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { createI18n } from '@shortcut/core';
 import { api } from './api';
+import { currentLocale } from './i18n';
 
 /** Loads a GET endpoint, reloading whenever the screen comes back into focus. */
 export function useApi<T>(path: string | null) {
@@ -15,7 +17,7 @@ export function useApi<T>(path: string | null) {
       setData(await api<T>(path));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : createI18n(currentLocale()).t('Something went wrong. Try again.'));
     } finally {
       setLoading(false);
     }

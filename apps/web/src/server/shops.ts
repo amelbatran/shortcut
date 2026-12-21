@@ -1,4 +1,4 @@
-import { addDays, distanceKm, generateCombinedSlots, resolvePolicy, todayIn, type SearchShopsInput } from '@shortcut/core';
+import { addDays, distanceKm, generateCombinedSlots, resolvePolicy, searchTerms, todayIn, type SearchShopsInput } from '@shortcut/core';
 import { loadBarberAvailability } from './availability';
 import { db, type Db } from './db';
 import { notFound } from './errors';
@@ -23,7 +23,7 @@ export interface ShopCard {
 
 /** Approved shops for the marketplace, filtered and sorted by distance when a location is given. */
 export async function searchShops(input: Partial<SearchShopsInput> = {}, sql: Db = db()): Promise<ShopCard[]> {
-  const q = input.q ? `%${input.q.toLowerCase()}%` : null;
+  const terms = input.q ? searchTerms(input.q).map((w) => `%${w}%`) : null;
   const city = input.city ? input.city.toLowerCase() : null;
   const rows = await sql<Omit<ShopCard, 'distanceKm' | 'nextFreeAt'>[]>`
     SELECT s.id, s.name, s.slug, s.city, s.address_line, s.timezone, s.latitude, s.longitude, s.currency,
@@ -32,8 +32,8 @@ export async function searchShops(input: Partial<SearchShopsInput> = {}, sql: Db
       (SELECT min(price_cents) FROM services sv WHERE sv.shop_id = s.id AND sv.active) AS min_price_cents
     FROM shops s
     WHERE s.status = 'approved'
-      AND (${q}::text IS NULL OR lower(s.name) LIKE ${q} OR EXISTS (
-        SELECT 1 FROM services sv WHERE sv.shop_id = s.id AND sv.active AND lower(sv.name) LIKE ${q}))
+      AND (${terms}::text[] IS NULL OR lower(s.name) LIKE ANY(${terms}::text[]) OR EXISTS (
+        SELECT 1 FROM services sv WHERE sv.shop_id = s.id AND sv.active AND lower(sv.name) LIKE ANY(${terms}::text[])))
       AND (${city}::text IS NULL OR lower(s.city) = ${city})
     ORDER BY s.name
     LIMIT 200`;

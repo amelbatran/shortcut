@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { initials } from '@shortcut/core';
 import { colors, radius } from '@/theme';
+import { useI18n } from '@/lib/i18n';
 
 export const DISPLAY = { fontWeight: '700' as const, letterSpacing: -0.4 };
 
@@ -63,11 +64,14 @@ export function Card({ children, style, dark }: { children: ReactNode; style?: V
   return <View style={[s.card, dark && { backgroundColor: colors.ink, borderColor: colors.ink }, style]}>{children}</View>;
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+/** A labelled input. `ltr` keeps phone numbers and codes left-to-right in Arabic too. */
+export function Field({ label, ltr, ...props }: TextInputProps & { label: string; ltr?: boolean }) {
+  const { dir } = useI18n();
+  const ltrStyle = ltr ? { writingDirection: 'ltr' as const, textAlign: dir === 'rtl' ? ('right' as const) : ('left' as const) } : null;
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink }}>{label}</Text>
-      <TextInput placeholderTextColor={colors.muted} {...props} style={[s.input, props.style]} accessibilityLabel={label} />
+      <TextInput placeholderTextColor={colors.muted} {...props} style={[s.input, ltrStyle, props.style]} accessibilityLabel={label} />
     </View>
   );
 }
@@ -99,8 +103,9 @@ const BADGE: Record<string, [string, string, string]> = {
   no_show: [colors.accentSoft, colors.accentText, 'Missed'],
 };
 export function Badge({ status }: { status: string }) {
+  const { t } = useI18n();
   const [bg, fg, label] = BADGE[status] ?? [colors.lineSoft, colors.ink, status];
-  return <View style={{ alignSelf: 'flex-start', backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{label}</Text></View>;
+  return <View style={{ alignSelf: 'flex-start', backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{t(label)}</Text></View>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

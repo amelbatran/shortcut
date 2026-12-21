@@ -96,3 +96,13 @@ describe('one calendar per person across shops', () => {
     expect(open[0]!.lastError).toMatch(/another shop/);
   });
 });
+
+describe('search', () => {
+  it('finds Arabic service names from an English word and back', async () => {
+    const { searchShops } = await import('@/server/shops');
+    const s = await makeShop();
+    await db()`INSERT INTO services (shop_id, name, duration_min, price_cents) VALUES (${s.shopId}, 'فيد سيجنتشر', 45, 25000)`;
+    expect((await searchShops({ q: 'fade', limit: 200 })).map((x) => x.id)).toContain(s.shopId);
+    expect((await searchShops({ q: 'فيد', limit: 200 })).map((x) => x.id)).toContain(s.shopId);
+  });
+});

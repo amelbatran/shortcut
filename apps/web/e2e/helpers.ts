@@ -1,0 +1,26 @@
+import { expect, type Page } from '@playwright/test';
+
+/** A fictional number nobody else in the demo data uses. */
+export const freshPhone = () => `+1555${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+
+/** Fills the phone sign-in form; the code is shown on screen (SHOW_DEV_CODES). */
+export async function signIn(page: Page, phone: string, name?: string) {
+  await page.locator('input[type=tel]').fill(phone);
+  const nameInput = page.locator('input[autocomplete=name]');
+  if (name && (await nameInput.count())) await nameInput.fill(name);
+  await page.locator('form button[type=submit], form button:not([type])').last().click();
+  const code = page.locator('.alert-warn b');
+  await expect(code).toHaveText(/^\d{6}$/);
+  await page.locator('input[autocomplete=one-time-code]').fill(await code.innerText());
+  await page.locator('input[autocomplete=one-time-code]').press('Enter');
+}
+
+/** Collects browser errors so a test can assert the page ran cleanly. */
+export function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());
+  });
+  return errors;
+}

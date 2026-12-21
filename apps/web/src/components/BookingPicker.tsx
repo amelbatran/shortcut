@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DateTime } from 'luxon';
-import { formatDuration, formatPrice } from '@shortcut/core';
 import { api } from '@/lib/client-api';
+import { useI18n } from '@/lib/i18n-client';
 import { PhoneSignIn } from './PhoneSignIn';
 import { ChevronLeft, ChevronRight } from './icons';
 
@@ -29,8 +29,9 @@ const ANY = 'any';
 
 export function BookingPicker(p: Props) {
   const router = useRouter();
+  const { t, date: fdate, price, duration, tag } = useI18n();
   const zone = p.shop.timezone;
-  const today = useMemo(() => DateTime.now().setZone(zone).startOf('day'), [zone]);
+  const today = useMemo(() => DateTime.now().setZone(zone).setLocale(tag).startOf('day'), [zone, tag]);
   const [serviceId, setServiceId] = useState(p.initialServiceId ?? p.services[0]?.id ?? '');
   const [barberId, setBarberId] = useState(p.initialBarberId ?? ANY);
   const [weekOffset, setWeekOffset] = useState(0);
@@ -73,16 +74,16 @@ export function BookingPicker(p: Props) {
 
   const groups = useMemo(() => {
     const out: { label: string; slots: Slot[] }[] = [
-      { label: 'Morning', slots: [] },
-      { label: 'Afternoon', slots: [] },
-      { label: 'Evening', slots: [] },
+      { label: t('Morning'), slots: [] },
+      { label: t('Afternoon'), slots: [] },
+      { label: t('Evening'), slots: [] },
     ];
     for (const s of slots ?? []) {
       const h = DateTime.fromISO(s.startsAt).setZone(zone).hour;
       out[h < 12 ? 0 : h < 17 ? 1 : 2]!.slots.push(s);
     }
     return out.filter((g) => g.slots.length);
-  }, [slots, zone]);
+  }, [slots, zone, t]);
 
   async function confirm() {
     if (!picked || !service) return;
@@ -104,14 +105,14 @@ export function BookingPicker(p: Props) {
     router.refresh();
   }
 
-  const pickedLabel = picked ? DateTime.fromISO(picked).setZone(zone).toFormat("ccc d LLL '·' h:mm a") : null;
-  const barberLabel = barberId === ANY ? 'Any available' : p.barbers.find((b) => b.id === barberId)?.displayName;
+  const pickedLabel = picked ? `${fdate.day(picked, zone)} · ${fdate.time(picked, zone)}` : null;
+  const barberLabel = barberId === ANY ? t('Any available') : p.barbers.find((b) => b.id === barberId)?.displayName;
 
   if (askSignIn) {
     return (
       <div className="card narrow" style={{ margin: '0 auto' }}>
         <PhoneSignIn
-          title="Sign in to confirm"
+          title={t('Sign in to confirm')}
           onDone={() => {
             setSignedIn(true);
             setAskSignIn(false);
@@ -126,11 +127,11 @@ export function BookingPicker(p: Props) {
     <div className="stack" style={{ ['--gap' as string]: '24px' }}>
       {!p.rescheduleId ? (
         <section className="stack" style={{ ['--gap' as string]: '10px' }}>
-          <h2 className="eyebrow">Service</h2>
-          <div className="chips" role="group" aria-label="Service">
+          <h2 className="eyebrow">{t('Service')}</h2>
+          <div className="chips" role="group" aria-label={t('Service')}>
             {p.services.map((s) => (
               <button key={s.id} type="button" className="chip" aria-pressed={s.id === serviceId} onClick={() => setServiceId(s.id)}>
-                {s.name} · {formatPrice(s.priceCents, p.shop.currency)}
+                {s.name} · {price(s.priceCents, p.shop.currency)}
               </button>
             ))}
           </div>
@@ -138,9 +139,9 @@ export function BookingPicker(p: Props) {
       ) : null}
 
       <section className="stack" style={{ ['--gap' as string]: '10px' }}>
-        <h2 className="eyebrow">Barber</h2>
-        <div className="chips" role="group" aria-label="Barber">
-          <button type="button" className="chip" aria-pressed={barberId === ANY} onClick={() => setBarberId(ANY)}>Any available</button>
+        <h2 className="eyebrow">{t('Barber')}</h2>
+        <div className="chips" role="group" aria-label={t('Barber')}>
+          <button type="button" className="chip" aria-pressed={barberId === ANY} onClick={() => setBarberId(ANY)}>{t('Any available')}</button>
           {barbersForService.map((b) => (
             <button key={b.id} type="button" className="chip" aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)}>{b.displayName}</button>
           ))}
@@ -149,11 +150,11 @@ export function BookingPicker(p: Props) {
 
       <section className="stack" style={{ ['--gap' as string]: '10px' }}>
         <div className="row between">
-          <h2 className="eyebrow">Date</h2>
+          <h2 className="eyebrow">{t('Date')}</h2>
           <div className="row" style={{ ['--gap' as string]: '6px' }}>
             <span className="small strong">{days[0]!.toFormat('LLLL yyyy')}</span>
-            <button type="button" className="icon-btn" aria-label="Previous week" disabled={weekOffset === 0} onClick={() => setWeekOffset((w) => w - 1)} style={{ width: 36, height: 36 }}><ChevronLeft size={18} /></button>
-            <button type="button" className="icon-btn" aria-label="Next week" disabled={(weekOffset + 1) * 7 >= maxDays} onClick={() => setWeekOffset((w) => w + 1)} style={{ width: 36, height: 36 }}><ChevronRight size={18} /></button>
+            <button type="button" className="icon-btn" aria-label={t('Previous week')} disabled={weekOffset === 0} onClick={() => setWeekOffset((w) => w - 1)} style={{ width: 36, height: 36 }}><ChevronLeft size={18} /></button>
+            <button type="button" className="icon-btn" aria-label={t('Next week')} disabled={(weekOffset + 1) * 7 >= maxDays} onClick={() => setWeekOffset((w) => w + 1)} style={{ width: 36, height: 36 }}><ChevronRight size={18} /></button>
           </div>
         </div>
         <div className="day-strip">
@@ -170,11 +171,11 @@ export function BookingPicker(p: Props) {
       </section>
 
       <section className="stack" style={{ ['--gap' as string]: '10px' }} aria-live="polite">
-        <h2 className="eyebrow">Available times</h2>
+        <h2 className="eyebrow">{t('Available times')}</h2>
         {slots === null ? (
-          <p className="muted">Finding free times…</p>
+          <p className="muted">{t('Finding free times…')}</p>
         ) : groups.length === 0 ? (
-          <div className="empty">No free times on this day. Try another day{barberId !== ANY ? ' or "Any available"' : ''}.</div>
+          <div className="empty">{barberId !== ANY ? t('No free times on this day. Try another day or "Any available".') : t('No free times on this day. Try another day.')}</div>
         ) : (
           groups.map((g) => (
             <div key={g.label} className="stack" style={{ ['--gap' as string]: '8px' }}>
@@ -182,7 +183,7 @@ export function BookingPicker(p: Props) {
               <div className="slot-grid">
                 {g.slots.map((s) => (
                   <button key={s.startsAt} type="button" className="slot" aria-pressed={picked === s.startsAt} onClick={() => setPicked(s.startsAt)}>
-                    {DateTime.fromISO(s.startsAt).setZone(zone).toFormat('h:mm a')}
+                    {fdate.time(s.startsAt, zone)}
                   </button>
                 ))}
               </div>
@@ -193,8 +194,8 @@ export function BookingPicker(p: Props) {
 
       {!p.rescheduleId ? (
         <label className="field">
-          <span>Notes for the barber <span className="muted">(optional)</span></span>
-          <textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="E.g. number 2 on the sides, keep the length on top" />
+          <span>{t('Notes for the barber')} <span className="muted">{t('(optional)')}</span></span>
+          <textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('E.g. number 2 on the sides, keep the length on top')} />
         </label>
       ) : null}
 
@@ -203,16 +204,16 @@ export function BookingPicker(p: Props) {
           {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
           <div className="row between small">
             <span className="muted">
-              {service ? `${service.name} · ${formatDuration(service.durationMin)} · ${barberLabel}` : 'Pick a service'}
+              {service ? `${service.name} · ${duration(service.durationMin)} · ${barberLabel}` : t('Pick a service')}
               {pickedLabel ? ` · ${pickedLabel}` : ''}
             </span>
-            {service ? <span className="strong">{formatPrice(service.priceCents, p.shop.currency)}</span> : null}
+            {service ? <span className="strong">{price(service.priceCents, p.shop.currency)}</span> : null}
           </div>
           <button type="button" className="btn btn-primary btn-block" disabled={!picked || busy} onClick={confirm}>
-            {busy ? 'Booking…' : p.rescheduleId ? 'Move booking' : p.shop.autoConfirm ? 'Confirm booking' : 'Request booking'}
+            {busy ? t('Booking…') : p.rescheduleId ? t('Move booking') : p.shop.autoConfirm ? t('Confirm booking') : t('Request booking')}
           </button>
           <span className="tiny muted center">
-            {p.shop.cancelWindowHours > 0 ? `Free cancellation up to ${p.shop.cancelWindowHours} hours before` : 'Free cancellation any time'} · Pay at the shop
+            {p.shop.cancelWindowHours > 0 ? t('Free cancellation up to {n} hours before', { n: p.shop.cancelWindowHours }) : t('Free cancellation any time')} · {t('Pay at the shop')}
           </span>
         </div>
       </div>

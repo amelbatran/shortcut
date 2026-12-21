@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '@/theme';
+import { useI18n } from '@/lib/i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const icon = (d: 'explore' | 'bookings' | 'saved' | 'profile') => ({ color }: { color: unknown }) => (
   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={String(color ?? colors.ink)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -12,22 +14,26 @@ const icon = (d: 'explore' | 'bookings' | 'saved' | 'profile') => ({ color }: { 
 );
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const { t } = useI18n();
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 64 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom + 6 },
+        // Arabic glyphs sit taller than Latin ones: give labels room so they aren't clipped.
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 16, paddingBottom: 2 },
         headerStyle: { backgroundColor: colors.ground },
         headerShadowVisible: false,
         headerTitleStyle: { fontWeight: '700' },
         sceneStyle: { backgroundColor: colors.ground },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Explore', headerShown: false, tabBarIcon: icon('explore') }} />
-      <Tabs.Screen name="bookings" options={{ title: 'Bookings', tabBarIcon: icon('bookings') }} />
-      <Tabs.Screen name="saved" options={{ title: 'Saved', tabBarIcon: icon('saved') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('profile') }} />
+      <Tabs.Screen name="index" options={{ title: t('Explore'), headerShown: false, tabBarIcon: icon('explore') }} />
+      <Tabs.Screen name="bookings" options={{ title: t('Bookings'), tabBarIcon: icon('bookings') }} />
+      <Tabs.Screen name="saved" options={{ title: t('Saved'), tabBarIcon: icon('saved') }} />
+      <Tabs.Screen name="profile" options={{ title: t('Profile'), tabBarIcon: icon('profile') }} />
     </Tabs>
   );
 }

@@ -90,28 +90,26 @@ Shortcut is a **multi-vendor marketplace for barbershops**: a mobile app and web
 
 The shop's **public booking link** (`shortcut.app/b/<shop>`) is a key growth lever: barbers put it in their Instagram bio, so the website must support booking without installing the app.
 
-## 4. Proposed tech stack
+## 4. Tech stack
 
-The defaults favour one language (TypeScript) everywhere and a small team.
+One language (TypeScript) everywhere and a small team. Rows marked *built* show what the code uses; see section 13 for why it differs from the first proposal.
 
 | Layer | Choice | Why |
 |---|---|---|
 | Mobile app | **React Native + Expo** | One codebase for iOS and Android, OTA updates, Expo push notifications |
 | Website | **Next.js** (React) | Public booking pages (SEO, fast first load), barber dashboard, admin |
-| Shared code | TypeScript monorepo (**pnpm + Turborepo**) | Shared types, validation (Zod), API client, UI tokens |
-| Backend / DB | **Supabase** (Postgres + Auth + Realtime + Storage) | Managed Postgres with row-level security, phone OTP auth, realtime calendar updates |
-| Server logic | Supabase Edge Functions or a small Node API (Hono/Fastify) | Booking transactions, notifications, webhooks |
+| Shared code | TypeScript monorepo (**pnpm workspaces**) | Shared types, validation (Zod), slot engine, translations. *Built:* pnpm workspaces without Turborepo (four packages don't need a build cache yet). |
+| Backend / DB | **Postgres 16** | *Built:* plain Postgres with hand-written SQL migrations. Double booking is refused by exclusion constraints in the database. First proposal was Supabase. |
+| Server logic | **Next.js** server (server actions + REST API at `/api/v1`) | *Built:* one server for the website, the dashboard and the mobile app's API. Phone sign-in with our own codes and sessions. |
 | Notifications | Expo Push + SMS + Resend (email) | Reminders are core to reducing no-shows. Pick an SMS provider with good delivery and prices in Egypt (Twilio or a local provider). |
 | Payments (v1.1) | **Egyptian gateway** (Paymob, Kashier or Geidea) | Not in the MVP. One gateway profile per shop so money goes to the shop; shops pay their barbers themselves. |
 | i18n | Arabic + English, RTL | Built in from the start, not added later |
 | Maps / search | Google Places or Mapbox; Postgres + PostGIS for "near me" | |
-| Jobs | Scheduled reminders via pg_cron or a queue | |
-| Hosting | Vercel (web), Supabase (backend), EAS (mobile builds) | |
+| Jobs | Outbox table + worker | *Built:* texts and pushes are written in the booking's transaction, then sent by a worker (`pnpm notifications:run --watch`, or a cron calling `/api/v1/cron/notifications`). |
+| Hosting | Any Node host for web (Vercel works), managed Postgres, EAS for mobile builds | |
 | Observability | Sentry, PostHog (product analytics) | |
 
-*Alternative if we want more control:* NestJS or Fastify + Prisma on Postgres (Railway/Fly/AWS) instead of Supabase. More work up front, but no vendor lock-in.
-
-### Repo layout (proposed)
+### Repo layout (built)
 
 ```
 shortcut/
@@ -119,11 +117,9 @@ shortcut/
 │   ├── mobile/        # Expo app (clients + shop mode for staff)
 │   └── web/           # Next.js: marketplace + storefronts, vendor dashboard, platform admin
 ├── packages/
-│   ├── core/          # Domain logic: slot generation, policies, types (pure TS, well tested)
-│   ├── api/           # Typed API client
-│   ├── ui/            # Shared design tokens / components
-│   └── config/        # eslint, tsconfig, etc.
-├── supabase/          # migrations, seed data, edge functions
+│   ├── core/          # Domain logic: slots, policies, billing, schemas, Arabic/English (pure TS, tested)
+│   └── db/            # SQL migrations, migration runner, Cairo demo seed
+├── .github/workflows/ # CI: typecheck, tests against Postgres, build, end-to-end
 └── docs/
 ```
 
@@ -200,7 +196,7 @@ notifications    id, booking_id, channel, type, scheduled_for, sent_at, status
 |---|---|
 | Shops won't switch from their current tool (paper, WhatsApp, Instagram DMs, other apps) | 3 months free, painless import, booking link as an instant win |
 | Two-sided marketplace cold start | Start in Cairo and recruit shops area by area; each shop brings its own clients via its booking link, so the marketplace has supply before discovery matters |
-| Data leaking between shops | RLS on every table, cross-tenant tests in CI |
+| Data leaking between shops | One access check (`requireShopAccess`) on every shop read and write, composite keys tying barbers and services to their shop, cross-tenant tests in CI |
 | Low-quality or fake vendors | Manual approval and verification before a shop goes live |
 | SMS costs | Push first, SMS as fallback; pass costs through on paid plans |
 | No-shows while there are no deposits | Reminders 24h and 2h before; shops can mark no-shows and see each client's history |
@@ -212,8 +208,8 @@ notifications    id, booking_id, channel, type, scheduled_for, sent_at, status
 Settled on 16 Dec 2026: questions 1–7 and the name (see 1.1). Still open:
 
 1. **Team and timeline:** who is building it, and is there a launch date?
-2. **Designs:** are there existing designs or a logo for Shortcut?
-3. **Monthly fee amount:** how much shops pay after the free 3 months.
+2. **Monthly fee amount:** how much shops pay after the free 3 months. The code uses 500 EGP as a placeholder (`SHOP_MONTHLY_FEE`).
+3. **SMS provider for Egypt:** Twilio is wired in; a local provider may deliver better and cost less.
 
 ## 12. Next steps
 
@@ -221,3 +217,21 @@ Settled on 16 Dec 2026: questions 1–7 and the name (see 1.1). Still open:
 2. Low-fidelity wireframes for the booking flow and the barber calendar, in Arabic and English
 3. Scaffold the monorepo (Phase 0)
 4. Build and test the slot engine first, including cross-shop availability: everything else depends on it
+
+## 13. Implementation decisions (Dec 2026)
+
+The MVP is built (see the README for how to run it). These choices were made while building, without waiting for a meeting; each is easy to revisit.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Backend | Plain Postgres + the Next.js server instead of Supabase | Booking rules (exclusion constraints, one calendar per person, policy checks) live in SQL and TypeScript we control and test; no vendor lock-in; one server for web and mobile. |
+| Tenant isolation | Checked in the service layer (`requireShopAccess`), not row-level security | All data access goes through one server, so one gate is easier to test than policies on every table. Cross-shop tests cover it. |
+| Double booking | Two exclusion constraints: per barber profile, and per person across shops | The database refuses overlaps even when two requests race. |
+| Barbers at two shops | Linking a profile to a person whose bookings clash with another shop is refused; the invite stays open with a note | Never silently double-book; the shop moves one booking, then the barber signs in again. |
+| Sign-in | Phone + 6-digit code, sessions stored as hashes; cookie on web, bearer token in the app | No passwords; works the same on web and mobile. Codes show on screen in development (and with `SHOW_DEV_CODES=true` on demos). |
+| Payments | Clients pay at the shop; no gateway code yet | Settled decision 4. |
+| Shop billing | First approval starts 3 free months and fixes the shop's fee; admins record payments (1–12 months) and the paid period extends without gaps; overdue after a 14-day grace period. Overdue shops are flagged, not suspended automatically. | Settled decision 2; automatic suspension can come once billing is automatic. |
+| Languages | Arabic and English everywhere, Arabic by default; English source text is the key; Arabic uses Latin digits | One dictionary for web, mobile and texts. Latin digits keep times, prices and phone numbers unambiguous. Texts go out in each person's saved language. |
+| RTL | `dir` on the web page with CSS logical properties; on mobile a root `direction` style (native RTL mirroring off) | The app switches language instantly, without a restart. |
+| Demo data | Cairo shops in EGP; demo accounts on fictional US 555 numbers | Egypt has no reserved range of fictional numbers, and a configured SMS provider must never text a real person. |
+| Walk-ins | Added to the calendar by staff (source `walk_in`) | Settled decision 7. |
