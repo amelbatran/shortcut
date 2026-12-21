@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/components/SignOutButton';
 import Link from 'next/link';
 import { can } from '@shortcut/core';
 import { Logo } from '@/components/Logo';
@@ -32,8 +33,9 @@ export default async function DashboardLayout({ children, params }: { children: 
         </nav>
         <div className="stack" style={{ marginTop: 'auto', ['--gap' as string]: '8px' }}>
           <LangSwitch className="btn btn-sm" />
-          <div className="small" style={{ padding: 12, borderRadius: 12, background: '#1f2226', color: 'var(--muted-on-ink)' }}>
-            {t('Signed in as')} <span style={{ color: '#fff', fontWeight: 600 }}>{user.name || <span className="ltr">{user.phone}</span>}</span> ({t(role)}).
+          <SignOutButton className="btn btn-sm btn-ink-ghost" />
+          <div className="small" style={{ padding: 12, borderRadius: 12, background: '#262524', color: 'var(--muted-on-ink)' }}>
+            {t('Signed in as')} <span style={{ color: 'var(--on-ink)', fontWeight: 600 }}>{user.name || <span className="ltr">{user.phone}</span>}</span> ({t(role)}).
             {role === 'barber' ? ` ${t('You see your own schedule.')}` : ''}
           </div>
         </div>

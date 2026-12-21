@@ -10,3 +10,4 @@ export * from './schemas';
 export * from './billing';
 export * from './i18n';
 export * from './payments';
+export * from './brand';

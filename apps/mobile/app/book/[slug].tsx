@@ -134,8 +134,8 @@ export default function Book() {
           return (
             <Pressable key={iso} onPress={() => setDate(iso)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.setLocale(tag).toFormat('cccc d LLLL')}
               style={{ width: 48, height: 64, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.ink : colors.line, backgroundColor: on ? colors.ink : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 11, color: on ? '#fff' : colors.ink }}>{d.setLocale(tag).toFormat('ccc')}</Text>
-              <Text style={{ fontSize: 18, fontWeight: '700', color: on ? '#fff' : colors.ink }}>{d.setLocale(tag).toFormat('d')}</Text>
+              <Text style={{ fontSize: 11, color: on ? colors.onInk : colors.ink }}>{d.setLocale(tag).toFormat('ccc')}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: on ? colors.onInk : colors.ink }}>{d.setLocale(tag).toFormat('d')}</Text>
             </Pressable>
           );
         })}
@@ -148,7 +148,7 @@ export default function Book() {
             return (
               <Pressable key={slot.startsAt} onPress={() => setPicked(slot.startsAt)} accessibilityRole="button" accessibilityState={{ selected: on }}
                 style={{ width: '31%', minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accent : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: on ? '#fff' : colors.ink, fontWeight: '500' }}>{dates.time(slot.startsAt, zone)}</Text>
+                <Text style={{ color: on ? colors.onInk : colors.ink, fontWeight: '500' }}>{dates.time(slot.startsAt, zone)}</Text>
               </Pressable>
             );
           })}

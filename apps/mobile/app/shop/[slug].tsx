@@ -30,7 +30,7 @@ export default function Shop() {
         <View style={s.row}>
           <Tile name={shop.name} index={1} size={64} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: '#fff', fontSize: 24, fontWeight: '700' }}>{shop.name}</Text>
+            <Text style={{ color: colors.onInk, fontSize: 24, fontWeight: '700' }}>{shop.name}</Text>
             <Text style={{ color: colors.mutedOnInk, fontSize: 13 }}>{data.rating ? `★ ${data.rating.toFixed(1)} (${tn('{n} reviews', data.reviewCount)})` : t('New on Shortcut')}</Text>
           </View>
         </View>
@@ -55,7 +55,7 @@ export default function Shop() {
         {data.barbers.map((b, i) => (
           <Pressable key={b.id} onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: shop.slug, barberId: b.id } })} style={{ alignItems: 'center', gap: 6, width: 72 }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: i === 0 ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: i === 0 ? '#fff' : colors.ink, fontWeight: '600', fontSize: 17 }}>{initials(b.displayName)}</Text>
+              <Text style={{ color: i === 0 ? colors.onInk : colors.ink, fontWeight: '600', fontSize: 17 }}>{initials(b.displayName)}</Text>
             </View>
             <Text style={{ fontSize: 13, fontWeight: '500', color: colors.ink }}>{b.displayName}</Text>
           </Pressable>

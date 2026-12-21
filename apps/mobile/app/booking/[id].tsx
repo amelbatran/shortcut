@@ -72,7 +72,7 @@ export default function BookingDetail() {
       <Card style={{ padding: 0, overflow: 'hidden' }}>
         <View style={[s.row, { backgroundColor: colors.ink, padding: 16 }]}>
           <DateTile dow={date.dow(b.startsAt, zone)} dom={date.dom(b.startsAt, zone)} />
-          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '700' }}>{date.time(b.startsAt, zone)} – {date.time(b.endsAt, zone)}</Text>
+          <Text style={{ color: colors.onInk, fontSize: 20, fontWeight: '700' }}>{date.time(b.startsAt, zone)} – {date.time(b.endsAt, zone)}</Text>
         </View>
         <View style={{ padding: 16, gap: 10 }}>
           <Row k={t('Service')} v={`${b.serviceName} · ${duration(b.durationMin)}`} />

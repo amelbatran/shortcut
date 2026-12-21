@@ -148,7 +148,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             ))}
           </section>
           <div className="row tiny muted" style={{ ['--gap' as string]: '12px' }}>
-            <span className="row" style={{ ['--gap' as string]: '6px' }}><span style={{ width: 12, height: 12, borderRadius: 4, border: '1px solid #c9c6bf', background: '#fff' }} />{t('Online booking')}</span>
+            <span className="row" style={{ ['--gap' as string]: '6px' }}><span style={{ width: 12, height: 12, borderRadius: 4, border: '1px solid #d3cdbd', background: '#fff' }} />{t('Online booking')}</span>
             <span className="row" style={{ ['--gap' as string]: '6px' }}><span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--accent-soft)' }} />{t('Walk-in / phone')}</span>
             <span className="row" style={{ ['--gap' as string]: '6px' }}><span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--warn-soft)' }} />{t('Request')}</span>
             <span className="row" style={{ ['--gap' as string]: '6px' }}><span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--ink)' }} />{t('Done')}</span>

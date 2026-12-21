@@ -79,7 +79,7 @@ export const kashier: Gateway = {
       serverWebhook: input.webhookUrl,
       allowedMethods: (cfg.values.allowedMethods || 'card,wallet').replace(/\s+/g, ''),
       display: input.locale,
-      brandColor: '#1d1d1f',
+      brandColor: '#961a0c',
     };
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     return { redirectUrl: url.toString() };

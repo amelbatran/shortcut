@@ -1,17 +1,25 @@
+import { brand } from '@shortcut/core';
+
+/** Brand palette (Shortcut Branding Proposal), mapped to UI roles. */
 export const colors = {
-  ground: '#F5F4F0',
+  ground: brand.cream,
   surface: '#FFFFFF',
-  ink: '#15171A',
-  ink2: '#2A2D32',
-  muted: '#5C6066',
-  mutedOnInk: '#B9BCC2',
-  line: '#E3E1DC',
-  lineSoft: '#EFEDE8',
-  accent: '#C2361F',
-  accentSoft: '#FBE6E1',
-  accentText: '#7A2112',
-  ok: '#1E6B45',
-  okSoft: '#E3F3EA',
+  ink: brand.charcoal,
+  ink2: '#2E2D2B',
+  onInk: brand.cream,
+  muted: '#5E5B54',
+  mutedOnInk: '#C2BDB0',
+  line: '#E7E2D4',
+  lineSoft: '#F1EDE2',
+  /** Actions: maroon, with cream text. */
+  accent: brand.maroon,
+  accentSoft: '#FBE5DD',
+  accentText: brand.maroon,
+  /** The brand mark and highlights. */
+  brand: brand.orange,
+  mint: brand.mint,
+  ok: '#4F5D0F',
+  okSoft: '#EEF2CF',
   warn: '#8A5A00',
   warnSoft: '#FDF1D6',
 };

@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/components/SignOutButton';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ActionForm, Submit } from '@/components/ActionForm';
@@ -34,7 +35,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   );
   return (
     <div className="container page stack" style={{ ['--gap' as string]: '20px' }}>
-      <div className="row between"><Link href="/"><Logo small={t('ADMIN')} /></Link><div className="row"><span className="small muted">{user.name || <span className="ltr">{user.phone}</span>}</span><LangSwitch /></div></div>
+      <div className="row between"><Link href="/"><Logo small={t('ADMIN')} /></Link><div className="row"><span className="small muted">{user.name || <span className="ltr">{user.phone}</span>}</span><LangSwitch /><SignOutButton /></div></div>
       <div className="row between"><h1>{t('Platform')}</h1><Link className="btn btn-ghost btn-sm" href="/admin/payments">{t('Payments')}</Link></div>
       <div className="stats">
         <div className="stat"><span className="small muted">{t('Live shops')}</span><b>{stats.shops}</b></div>

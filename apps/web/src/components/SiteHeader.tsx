@@ -5,6 +5,7 @@ import { Logo } from './Logo';
 import { NavLink } from './NavLinks';
 import { CalendarIcon, CompassIcon, HeartIcon, UserIcon } from './icons';
 import { LangSwitch } from './LangSwitch';
+import { SignOutButton } from './SignOutButton';
 import { getI18n } from '@/lib/i18n';
 
 export async function SiteHeader() {
@@ -22,6 +23,7 @@ export async function SiteHeader() {
             {user?.isPlatformAdmin ? <NavLink href="/admin" className="hide-sm">{t('Admin')}</NavLink> : null}
             {user ? <NavLink href="/account" className="hide-sm">{user.name.split(' ')[0] || t('Account')}</NavLink> : <Link className="btn btn-sm btn-dark" href="/login">{t('Sign in')}</Link>}
             <LangSwitch />
+            {user ? <SignOutButton className="btn btn-sm btn-ghost hide-sm" /> : null}
           </nav>
         </div>
       </header>

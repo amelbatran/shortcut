@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/components/SignOutButton';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ActionForm, Submit } from '@/components/ActionForm';
@@ -25,7 +26,7 @@ export default async function AdminPayments() {
 
   return (
     <div className="container page stack" style={{ ['--gap' as string]: '20px' }}>
-      <div className="row between"><Link href="/admin"><Logo small={t('ADMIN')} /></Link><LangSwitch /></div>
+      <div className="row between"><Link href="/admin"><Logo small={t('ADMIN')} /></Link><div className="row"><LangSwitch /><SignOutButton /></div></div>
       <div className="row between"><h1>{t('Payments')}</h1><Link className="btn btn-ghost btn-sm" href="/admin">{t('Shops')}</Link></div>
 
       <section className="card stack" aria-label={t('Active gateway')}>

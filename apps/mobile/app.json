@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F5F4F0",
+    "backgroundColor": "#FCFAF2",
     "ios": {
       "bundleIdentifier": "app.shortcut.client",
       "supportsTablet": true
@@ -14,11 +14,13 @@
     "android": {
       "package": "app.shortcut.client",
       "adaptiveIcon": {
-        "backgroundColor": "#15171A"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#961A0C"
       }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -27,7 +29,8 @@
       [
         "expo-notifications",
         {
-          "color": "#C2361F"
+          "color": "#FF542E",
+          "icon": "./assets/notification-icon.png"
         }
       ]
     ],
@@ -36,6 +39,12 @@
     },
     "extra": {
       "supportsRTL": false
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#961A0C"
     }
   }
 }

@@ -37,7 +37,7 @@ export function Muted({ children, small }: { children: ReactNode; small?: boolea
 type Variant = 'primary' | 'dark' | 'outline' | 'danger';
 export function Button({ title, onPress, variant = 'dark', disabled, busy, small }: { title: string; onPress?: () => void; variant?: Variant; disabled?: boolean; busy?: boolean; small?: boolean }) {
   const bg = variant === 'primary' ? colors.accent : variant === 'dark' ? colors.ink : colors.surface;
-  const fg = variant === 'primary' || variant === 'dark' ? '#fff' : variant === 'danger' ? colors.accent : colors.ink;
+  const fg = variant === 'primary' || variant === 'dark' ? colors.onInk : variant === 'danger' ? colors.accent : colors.ink;
   const border = variant === 'outline' ? colors.ink : variant === 'danger' ? colors.line : bg;
   return (
     <Pressable
@@ -55,7 +55,7 @@ export function Button({ title, onPress, variant = 'dark', disabled, busy, small
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress?: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.chip, on && { backgroundColor: colors.ink, borderColor: colors.ink }]}>
-      <Text style={{ color: on ? '#fff' : colors.ink, fontWeight: '500', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: on ? colors.onInk : colors.ink, fontWeight: '500', fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -77,10 +77,10 @@ export function Field({ label, ltr, ...props }: TextInputProps & { label: string
 }
 
 export function Tile({ name, index = 0, size = 56 }: { name: string; index?: number; size?: number }) {
-  const bg = [colors.ink, colors.accent, colors.line][index % 3]!;
+  const bg = [colors.ink, colors.brand, colors.mint][index % 3]!;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 4.5, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: index % 3 === 2 ? colors.ink : '#fff', fontWeight: '700', fontSize: size / 3 }}>{initials(name)}</Text>
+      <Text style={{ color: index % 3 === 0 ? colors.onInk : colors.ink, fontWeight: '700', fontSize: size / 3 }}>{initials(name)}</Text>
     </View>
   );
 }
@@ -88,8 +88,8 @@ export function Tile({ name, index = 0, size = 56 }: { name: string; index?: num
 export function DateTile({ dow, dom, dim }: { dow: string; dom: string; dim?: boolean }) {
   return (
     <View style={{ width: 56, height: 60, borderRadius: radius.md, backgroundColor: dim ? colors.line : colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 11, fontWeight: '600', letterSpacing: 0.8, color: dim ? colors.ink : '#fff' }}>{dow}</Text>
-      <Text style={{ fontSize: 24, fontWeight: '700', color: dim ? colors.ink : '#fff' }}>{dom}</Text>
+      <Text style={{ fontSize: 11, fontWeight: '600', letterSpacing: 0.8, color: dim ? colors.ink : colors.onInk }}>{dow}</Text>
+      <Text style={{ fontSize: 24, fontWeight: '700', color: dim ? colors.ink : colors.onInk }}>{dom}</Text>
     </View>
   );
 }

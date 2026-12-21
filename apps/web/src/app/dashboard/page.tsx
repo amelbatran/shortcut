@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/components/SignOutButton';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Logo } from '@/components/Logo';
@@ -18,7 +19,7 @@ export default async function DashboardIndex() {
   if (shops.length === 1) redirect(`/dashboard/${shops[0]!.shopId}`);
   return (
     <div className="container narrow page stack">
-      <div className="row between"><Link href="/"><Logo /></Link><LangSwitch /></div>
+      <div className="row between"><Link href="/"><Logo /></Link><div className="row"><LangSwitch /><SignOutButton /></div></div>
       <h1>{t('Your shops')}</h1>
       {shops.length ? shops.map((m) => (
         <Link key={m.shopId} href={`/dashboard/${m.shopId}`} className="shop-card">

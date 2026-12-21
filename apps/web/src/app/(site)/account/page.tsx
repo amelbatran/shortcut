@@ -6,7 +6,8 @@ import { membershipsOf } from '@/server/access';
 import { LOCALE_NAMES } from '@shortcut/core';
 import { LangSwitch } from '@/components/LangSwitch';
 import { getI18n } from '@/lib/i18n';
-import { deleteAccountAction, profileAction, signOutAction } from './actions';
+import { deleteAccountAction, profileAction } from './actions';
+import { signOutAction } from '@/lib/session-actions';
 
 export async function generateMetadata() {
   return { title: (await getI18n()).t('Account') };
@@ -18,7 +19,7 @@ export default async function Account() {
   const shops = await membershipsOf(user.id);
   return (
     <div className="container narrow page stack" style={{ ['--gap' as string]: '20px' }}>
-      <h1>{t('Account')}</h1>
+      <div className="row between"><h1>{t('Account')}</h1><form action={signOutAction}><button className="btn btn-sm btn-ghost">{t('Sign out')}</button></form></div>
       <div className="card">
         <ActionForm action={profileAction}>
           <label className="field"><span>{t('Name')}</span><input className="input" name="name" defaultValue={user.name} required maxLength={80} /></label>

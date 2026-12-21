@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShopRow } from '@/components/ShopRow';
+import { Wordmark } from '@/components/Wordmark';
 import { Card, Chip, DateTile, Empty, ErrorText, H1, H2, Loading, s } from '@/components/ui';
 import type { Booking, ShopCard } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -30,7 +31,7 @@ export default function Explore() {
   return (
     <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink }}>short<Text style={{ color: colors.accent }}>cut</Text></Text>
+        <Wordmark height={22} />
         <H1>{t('Book your next cut')}</H1>
         <TextInput
           style={s.input}
@@ -51,7 +52,7 @@ export default function Explore() {
               <DateTile dow={date.dow(next.startsAt, next.shopTimezone)} dom={date.dom(next.startsAt, next.shopTimezone)} />
               <View style={{ gap: 3, flex: 1 }}>
                 <Text style={{ color: colors.mutedOnInk, fontSize: 12 }}>{t('Your next booking')} · {date.time(next.startsAt, next.shopTimezone)}</Text>
-                <Text style={{ color: '#fff', fontWeight: '600' }}>{t('{service} with {barber}', { service: next.serviceName, barber: next.barberName })}</Text>
+                <Text style={{ color: colors.onInk, fontWeight: '600' }}>{t('{service} with {barber}', { service: next.serviceName, barber: next.barberName })}</Text>
                 <Text style={{ color: colors.mutedOnInk, fontSize: 13 }}>{next.shopName}</Text>
               </View>
             </Card>
