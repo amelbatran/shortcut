@@ -1,4 +1,4 @@
-import { formatInZone, formatPrice, reminderSchedule } from '@shortcut/core';
+import { createI18n, DEFAULT_LOCALE, reminderSchedule, type I18n, type Locale } from '@shortcut/core';
 import { config } from './config';
 import { db, type Db } from './db';
 import { sendPush, sendSms } from './sms';
@@ -6,42 +6,77 @@ import type { BookingView } from './types';
 
 export type BookingEvent = 'created' | 'requested' | 'accepted' | 'declined' | 'cancelled_by_client' | 'cancelled_by_shop' | 'rescheduled';
 
-const when = (b: BookingView) => formatInZone(b.startsAt, b.shopTimezone, "ccc d LLL 'at' h:mm a");
+/** Texts go out in the recipient's language. People without an account get Arabic. */
+async function localeOf(sql: Db, userId: string | null): Promise<Locale> {
+  if (!userId) return DEFAULT_LOCALE;
+  const [u] = await sql<{ locale: Locale }[]>`SELECT locale FROM users WHERE id = ${userId}`;
+  return u?.locale ?? DEFAULT_LOCALE;
+}
 
-function clientMessage(event: BookingEvent, b: BookingView): string | null {
-  const link = `${config.appUrl}/bookings/${b.id}`;
+function clientMessage(event: BookingEvent, b: BookingView, i18n: I18n): string | null {
+  const { t } = i18n;
+  const v = {
+    link: `${config.appUrl}/bookings/${b.id}`,
+    rebook: `${config.appUrl}/s/${b.shopSlug}`,
+    service: b.serviceName,
+    barber: b.barberName,
+    shop: b.shopName,
+    when: i18n.date.long(b.startsAt, b.shopTimezone),
+    price: i18n.price(b.priceCents, b.currency),
+    reason: b.statusReason,
+  };
   switch (event) {
     case 'created':
-      return `Booked: ${b.serviceName} with ${b.barberName} at ${b.shopName}, ${when(b)}. ${formatPrice(b.priceCents, b.currency)} at the shop. Manage: ${link}`;
+      return t('Booked: {service} with {barber} at {shop}, {when}. {price} at the shop. Manage: {link}', v);
     case 'requested':
-      return `Request sent to ${b.shopName} for ${when(b)}. We'll text you when they accept. ${link}`;
+      return t("Request sent to {shop} for {when}. We'll text you when they accept. {link}", v);
     case 'accepted':
-      return `${b.shopName} confirmed your ${b.serviceName} on ${when(b)}. ${link}`;
+      return t('{shop} confirmed your {service} on {when}. {link}', v);
     case 'declined':
-      return `${b.shopName} can't take your booking on ${when(b)}. Pick another time: ${config.appUrl}/s/${b.shopSlug}`;
+      return t("{shop} can't take your booking on {when}. Pick another time: {rebook}", v);
     case 'cancelled_by_shop':
-      return `${b.shopName} cancelled your booking on ${when(b)}.${b.statusReason ? ` Reason: ${b.statusReason}.` : ''} Rebook: ${config.appUrl}/s/${b.shopSlug}`;
+      return b.statusReason
+        ? t('{shop} cancelled your booking on {when}. Reason: {reason}. Rebook: {rebook}', v)
+        : t('{shop} cancelled your booking on {when}. Rebook: {rebook}', v);
     case 'cancelled_by_client':
-      return `Your booking at ${b.shopName} on ${when(b)} is cancelled.`;
+      return t('Your booking at {shop} on {when} is cancelled.', v);
     case 'rescheduled':
-      return `Moved: your ${b.serviceName} at ${b.shopName} is now ${when(b)} with ${b.barberName}. ${link}`;
+      return t('Moved: your {service} at {shop} is now {when} with {barber}. {link}', v);
   }
 }
 
+const STAFF_TITLES: Partial<Record<BookingEvent, string>> = {
+  requested: 'New booking request',
+  cancelled_by_client: 'Booking cancelled',
+  rescheduled: 'Booking moved',
+  created: 'New booking',
+};
+
 /** Queues texts and pushes for a booking change. Runs inside the caller's transaction (outbox pattern). */
 export async function queueBookingNotifications(sql: Db, event: BookingEvent, b: BookingView, now = new Date()): Promise<void> {
-  const text = clientMessage(event, b);
-  if (text && b.clientPhone) await queue(sql, { bookingId: b.id, userId: b.clientId, toPhone: b.clientPhone, type: `booking_${event}`, body: text });
+  if (b.clientPhone) {
+    const text = clientMessage(event, b, createI18n(await localeOf(sql, b.clientId)));
+    if (text) await queue(sql, { bookingId: b.id, userId: b.clientId, toPhone: b.clientPhone, type: `booking_${event}`, body: text });
+  }
 
-  // Tell the shop's owners and managers about online bookings and client changes.
-  if ((event === 'created' || event === 'requested' || event === 'cancelled_by_client' || event === 'rescheduled') && b.source !== 'walk_in' && b.source !== 'manual' && b.source !== 'phone') {
-    const staff = await sql<{ userId: string }[]>`
-      SELECT m.user_id FROM shop_members m
+  // Tell the shop's owners and managers (and the barber) about online bookings and client changes.
+  const title = STAFF_TITLES[event];
+  if (title && b.source !== 'walk_in' && b.source !== 'manual' && b.source !== 'phone') {
+    const staff = await sql<{ userId: string; locale: Locale }[]>`
+      SELECT m.user_id, u.locale FROM shop_members m
+      JOIN users u ON u.id = m.user_id
       LEFT JOIN barbers br ON br.user_id = m.user_id AND br.shop_id = m.shop_id
       WHERE m.shop_id = ${b.shopId} AND (m.role IN ('owner', 'manager') OR br.id = ${b.barberId})`;
-    const title = event === 'requested' ? 'New booking request' : event === 'cancelled_by_client' ? 'Booking cancelled' : event === 'rescheduled' ? 'Booking moved' : 'New booking';
     for (const s of staff) {
-      await queue(sql, { bookingId: b.id, userId: s.userId, channel: 'push', type: `shop_${event}`, body: `${title}: ${b.clientName || 'Client'}, ${b.serviceName} with ${b.barberName}, ${when(b)}` });
+      const i18n = createI18n(s.locale);
+      const body = i18n.t('{title}: {client}, {service} with {barber}, {when}', {
+        title: i18n.t(title),
+        client: b.clientName || i18n.t('Client'),
+        service: b.serviceName,
+        barber: b.barberName,
+        when: i18n.date.dayTime(b.startsAt, b.shopTimezone),
+      });
+      await queue(sql, { bookingId: b.id, userId: s.userId, channel: 'push', type: `shop_${event}`, body });
     }
   }
 
@@ -52,11 +87,20 @@ export async function queueBookingNotifications(sql: Db, event: BookingEvent, b:
 export async function scheduleReminders(sql: Db, b: BookingView, now = new Date()): Promise<void> {
   await cancelReminders(sql, b.id);
   if (!b.clientPhone) return;
+  const i18n = createI18n(await localeOf(sql, b.clientId));
+  const v = {
+    service: b.serviceName,
+    barber: b.barberName,
+    shop: b.shopName,
+    time: i18n.date.time(b.startsAt, b.shopTimezone),
+    address: b.shopAddress,
+    link: `${config.appUrl}/bookings/${b.id}`,
+  };
   for (const r of reminderSchedule(b.startsAt, now)) {
     const body =
       r.type === 'reminder_24h'
-        ? `Reminder: ${b.serviceName} at ${b.shopName} tomorrow, ${formatInZone(b.startsAt, b.shopTimezone, 'h:mm a')}. Need to change it? ${config.appUrl}/bookings/${b.id}`
-        : `See you soon: ${b.serviceName} with ${b.barberName} at ${formatInZone(b.startsAt, b.shopTimezone, 'h:mm a')}, ${b.shopAddress}.`;
+        ? i18n.t('Reminder: {service} at {shop} tomorrow, {time}. Need to change it? {link}', v)
+        : i18n.t('See you soon: {service} with {barber} at {time}, {address}.', v);
     await queue(sql, { bookingId: b.id, userId: b.clientId, toPhone: b.clientPhone, type: r.type, body, scheduledFor: r.at });
   }
 }

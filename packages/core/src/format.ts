@@ -1,4 +1,10 @@
-export function formatPrice(cents: number, currency = 'USD', locale = 'en-US'): string {
+/** Currency a new shop prices in, by country. Egypt is the launch market. */
+const CURRENCIES: Record<string, string> = { EG: 'EGP', SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', JO: 'JOD', US: 'USD', GB: 'GBP' };
+export function currencyFor(country: string): string {
+  return CURRENCIES[country.toUpperCase()] ?? 'EGP';
+}
+
+export function formatPrice(cents: number, currency = 'EGP', locale = 'en'): string {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
@@ -28,7 +34,7 @@ export function slugify(name: string): string {
  * Normalises a phone number to E.164 ("+15551234567"). Numbers typed without
  * "+" get the default country code. Returns null when it cannot be a phone number.
  */
-export function normalizePhone(input: string, defaultCountryCode = '1'): string | null {
+export function normalizePhone(input: string, defaultCountryCode = '20'): string | null {
   const trimmed = input.trim();
   const digits = trimmed.replace(/\D/g, '');
   let e164: string;

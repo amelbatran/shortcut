@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { createI18n } from '@shortcut/core';
+import { currentLocale } from './i18n';
 
 const BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const TOKEN_KEY = 'shortcut.session';
@@ -36,6 +38,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
       headers: {
         Accept: 'application/json',
         'X-Client': 'mobile',
+        'Accept-Language': currentLocale(),
         ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
@@ -43,7 +46,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
       credentials: 'omit',
     });
   } catch {
-    throw new ApiError('Cannot reach Shortcut. Check your connection.', 0);
+    throw new ApiError(createI18n(currentLocale()).t('Cannot reach Shortcut. Check your connection.'), 0);
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(json?.error?.message ?? `Request failed (${res.status})`, res.status, json?.error?.code);
@@ -52,7 +55,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 
 /* Response shapes (dates arrive as ISO strings). */
 
-export interface User { id: string; phone: string; name: string; email: string | null; isPlatformAdmin: boolean; smsOptIn: boolean }
+export interface User { id: string; phone: string; name: string; email: string | null; isPlatformAdmin: boolean; smsOptIn: boolean; locale: 'ar' | 'en' }
 export interface Membership { shopId: string; role: 'owner' | 'manager' | 'barber'; barberId: string | null; shopName: string; shopSlug: string; shopStatus: string }
 export interface ShopCard { id: string; name: string; slug: string; city: string; timezone: string; rating: number | null; reviewCount: number; minPriceCents: number | null; currency: string; distanceKm: number | null; nextFreeAt: string | null }
 export interface Service { id: string; name: string; description: string; durationMin: number; priceCents: number }

@@ -14,10 +14,14 @@ export function getSql(url = process.env.DATABASE_URL): Sql {
   const existing = globalForDb.__shortcutSql.get(url);
   if (existing) return existing;
   const sql: Sql = postgres(url, {
-      max: Number(process.env.DATABASE_POOL_SIZE ?? 10),
-      onnotice: () => {},
-      transform: postgres.camel,
-    types: { bigint: postgres.BigInt },
+    max: Number(process.env.DATABASE_POOL_SIZE ?? 10),
+    onnotice: () => {},
+    transform: postgres.camel,
+    types: {
+      bigint: postgres.BigInt,
+      // Plain dates stay "YYYY-MM-DD" strings: as JS Dates they would shift with the server's time zone.
+      date: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x },
+    },
   }) as unknown as Sql;
   globalForDb.__shortcutSql.set(url, sql);
   return sql;

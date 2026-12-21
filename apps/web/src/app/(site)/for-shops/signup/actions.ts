@@ -11,7 +11,7 @@ export async function signupAction(_: ActionState, fd: FormData): Promise<Action
   const result = await safely(async () => {
     const input = shopSignupSchema.parse({
       name: str(fd, 'name'), addressLine: str(fd, 'addressLine'), city: str(fd, 'city'), postalCode: str(fd, 'postalCode'),
-      country: str(fd, 'country') || 'US', timezone: str(fd, 'timezone'), phone: str(fd, 'phone'), description: str(fd, 'description'),
+      country: str(fd, 'country') || 'EG', timezone: str(fd, 'timezone'), phone: str(fd, 'phone'), description: str(fd, 'description'),
     });
     shopId = (await signupShop(await getCurrentUser(), { ...input, ownerCuts: fd.get('ownerCuts') === 'on' })).id;
   });

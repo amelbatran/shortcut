@@ -73,10 +73,12 @@ export async function nextFreeSlot(shopId: string, sql: Db = db(), now = new Dat
   return null;
 }
 
+export type PublicShop = ReturnType<typeof publicShop>;
+
 export interface Storefront {
-  shop: Shop;
+  shop: PublicShop;
   services: Service[];
-  barbers: (Barber & { serviceIds: string[] })[];
+  barbers: (Omit<Barber, 'userId'> & { serviceIds: string[] })[];
   rating: number | null;
   reviewCount: number;
   reviews: { id: string; rating: number; comment: string; createdAt: Date; clientName: string }[];
@@ -114,9 +116,9 @@ async function storefrontFor(shop: Shop, sql: Db): Promise<Storefront> {
       WHERE b.shop_id = ${shop.id} GROUP BY wh.weekday ORDER BY wh.weekday`,
   ]);
   return {
-    shop,
+    shop: publicShop(shop),
     services,
-    barbers: barbers.map((b) => ({ ...b, serviceIds: links.filter((l) => l.barberId === b.id).map((l) => l.serviceId) })),
+    barbers: barbers.map(({ userId: _u, ...b }) => ({ ...b, serviceIds: links.filter((l) => l.barberId === b.id).map((l) => l.serviceId) })),
     rating: summary[0]?.rating ?? null,
     reviewCount: summary[0]?.count ?? 0,
     reviews,
@@ -126,6 +128,6 @@ async function storefrontFor(shop: Shop, sql: Db): Promise<Storefront> {
 
 /** Public, client-safe view of a shop (no billing fields). */
 export function publicShop(shop: Shop) {
-  const { plan: _plan, commissionBps: _c, statusReason: _r, ...rest } = shop;
+  const { plan: _plan, statusReason: _r, approvedBy: _a, trialEndsAt: _t, monthlyFeeCents: _f, paidThrough: _p, ...rest } = shop;
   return { ...rest, policy: resolvePolicy(shop.policy) };
 }

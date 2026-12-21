@@ -24,7 +24,7 @@ export interface BusyBlock {
 }
 
 export interface SlotOptions {
-  /** IANA zone of the shop, e.g. "America/New_York" */
+  /** IANA zone of the shop, e.g. "Africa/Cairo" */
   timezone: string;
   /** Local date to generate slots for, "YYYY-MM-DD" */
   date: string;

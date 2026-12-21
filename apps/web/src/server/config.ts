@@ -8,7 +8,7 @@ export const config = {
     return s || 'dev-only-secret';
   },
   get defaultCountryCode() {
-    return process.env.DEFAULT_COUNTRY_CODE ?? '1';
+    return process.env.DEFAULT_COUNTRY_CODE ?? '20';
   },
   get adminPhones() {
     return (process.env.PLATFORM_ADMIN_PHONES ?? '').split(',').map((p) => p.trim()).filter(Boolean);
@@ -23,6 +23,13 @@ export const config = {
   get exposeDevCodes() {
     if (this.smsConfigured) return false;
     return process.env.NODE_ENV !== 'production' || process.env.SHOW_DEV_CODES === 'true';
+  },
+  /** Monthly fee for a shop after its free months, in the platform currency's minor units. */
+  get monthlyFeeCents() {
+    return Math.round(Number(process.env.SHOP_MONTHLY_FEE ?? '500') * 100);
+  },
+  get platformCurrency() {
+    return process.env.PLATFORM_CURRENCY ?? 'EGP';
   },
   get cronSecret() {
     return process.env.CRON_SECRET ?? '';

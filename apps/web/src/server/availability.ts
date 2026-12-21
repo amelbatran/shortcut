@@ -39,18 +39,21 @@ export async function loadBarberAvailability(
     sql<{ barberId: string; startsAt: Date; endsAt: Date; kind: 'time_off' | 'extra_hours' }[]>`
       SELECT barber_id, starts_at, ends_at, kind FROM availability_exceptions
       WHERE barber_id = ANY(${ids}) AND starts_at < ${to} AND ends_at > ${from}`,
-    sql<{ barberId: string; startsAt: Date; blockedUntil: Date }[]>`
-      SELECT barber_id, starts_at, blocked_until FROM bookings
-      WHERE barber_id = ANY(${ids}) AND status IN ('pending', 'confirmed')
-        AND starts_at < ${to} AND blocked_until > ${from}
-        AND (${opts.excludeBookingId ?? null}::uuid IS NULL OR id <> ${opts.excludeBookingId ?? null})`,
+    // The person's bookings at every shop count, not only this shop's.
+    sql<{ barberId: string; startsAt: Date; blockedUntil: Date; here: boolean }[]>`
+      SELECT b.id AS barber_id, bk.starts_at, bk.blocked_until, bk.shop_id = b.shop_id AS here
+      FROM barbers b JOIN bookings bk
+        ON bk.barber_id = b.id OR (b.user_id IS NOT NULL AND bk.barber_user_id = b.user_id)
+      WHERE b.id = ANY(${ids}) AND bk.status IN ('pending', 'confirmed')
+        AND bk.starts_at < ${to} AND bk.blocked_until > ${from}
+        AND (${opts.excludeBookingId ?? null}::uuid IS NULL OR bk.id <> ${opts.excludeBookingId ?? null})`,
   ]);
   return ids.map((id) => ({
     barberId: id,
     workingHours: hours.filter((h) => h.barberId === id).map((h) => ({ weekday: h.weekday, start: fmtClock(h.startMin), end: fmtClock(h.endMin) })),
     exceptions: exceptions.filter((e) => e.barberId === id),
     busy: busy.filter((b) => b.barberId === id),
-    bookingsThatDay: busy.filter((b) => b.barberId === id).length,
+    bookingsThatDay: busy.filter((b) => b.barberId === id && b.here).length,
   }));
 }
 

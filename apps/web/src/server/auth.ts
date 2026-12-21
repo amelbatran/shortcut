@@ -1,8 +1,9 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { normalizePhone } from '@shortcut/core';
+import { createI18n, normalizePhone, type Locale } from '@shortcut/core';
 import { config } from './config';
 import { db, type Db } from './db';
-import { AppError } from './errors';
+import { AppError, isOverlapError } from './errors';
+import type { TxSql } from '@shortcut/db';
 import { sendSms } from './sms';
 import type { User } from './types';
 
@@ -21,20 +22,21 @@ export function toPhone(input: string): string {
 }
 
 /** Sends a 6-digit sign-in code. In development without SMS, the code is returned for display. */
-export async function requestCode(phoneInput: string, sql: Db = db()): Promise<{ phone: string; devCode?: string }> {
+export async function requestCode(phoneInput: string, opts: { locale?: Locale } = {}, sql: Db = db()): Promise<{ phone: string; devCode?: string }> {
   const phone = toPhone(phoneInput);
   const [recent] = await sql<{ count: number; last: Date | null }[]>`
     SELECT count(*)::int AS count, max(created_at) AS last FROM otp_codes
     WHERE phone = ${phone} AND created_at > now() - interval '1 hour'`;
   if (recent && recent.count >= MAX_CODES_PER_HOUR) throw new AppError('rate_limited', 'Too many codes requested. Try again in an hour.');
   if (recent?.last && Date.now() - recent.last.getTime() < RESEND_SECONDS * 1000) {
-    throw new AppError('rate_limited', `Wait ${RESEND_SECONDS} seconds before asking for another code.`);
+    throw new AppError('rate_limited', 'Wait {n} seconds before asking for another code.', undefined, { n: RESEND_SECONDS });
   }
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   await sql`
     INSERT INTO otp_codes (phone, code_hash, expires_at)
     VALUES (${phone}, ${hash(`${phone}:${code}`)}, now() + make_interval(mins => ${CODE_TTL_MIN}))`;
-  await sendSms(phone, `Your Shortcut code is ${code}. It expires in ${CODE_TTL_MIN} minutes.`);
+  const { t } = createI18n(opts.locale ?? 'ar');
+  await sendSms(phone, t('Your Shortcut code is {code}. It expires in {n} minutes.', { code, n: CODE_TTL_MIN }));
   return config.exposeDevCodes ? { phone, devCode: code } : { phone };
 }
 
@@ -47,7 +49,7 @@ export interface SignInResult {
 
 /** Checks a code, creates the account on first sign-in, and opens a session. */
 export async function verifyCode(
-  input: { phone: string; code: string; name?: string },
+  input: { phone: string; code: string; name?: string; locale?: Locale },
   userAgent = '',
   pool = db(),
 ): Promise<SignInResult> {
@@ -78,12 +80,13 @@ export async function verifyCode(
     let user: User;
     if (existing[0]) {
       [user] = (await sql<User[]>`
-        UPDATE users SET is_platform_admin = is_platform_admin OR ${isAdmin}, name = CASE WHEN name = '' THEN ${name} ELSE name END
+        UPDATE users SET is_platform_admin = is_platform_admin OR ${isAdmin}, name = CASE WHEN name = '' THEN ${name} ELSE name END,
+          locale = coalesce(${input.locale ?? null}, locale)
         WHERE id = ${existing[0].id} RETURNING *`) as unknown as [User];
     } else {
       [user] = (await sql<User[]>`
-        INSERT INTO users (phone, name, is_platform_admin) VALUES (${phone}, ${name}, ${isAdmin})
-        ON CONFLICT (phone) DO UPDATE SET deleted_at = NULL, name = EXCLUDED.name
+        INSERT INTO users (phone, name, is_platform_admin, locale) VALUES (${phone}, ${name}, ${isAdmin}, ${input.locale ?? 'ar'})
+        ON CONFLICT (phone) DO UPDATE SET deleted_at = NULL, name = EXCLUDED.name, locale = EXCLUDED.locale
         RETURNING *`) as unknown as [User];
     }
     await acceptInvites(sql, user);
@@ -96,18 +99,30 @@ export async function verifyCode(
 }
 
 /** Turns open staff invites for this phone into shop memberships. */
-async function acceptInvites(sql: Db, user: User): Promise<void> {
+export const INVITE_CLASH = 'This barber has bookings at another shop at the same times as bookings here. Move one of them, then ask them to sign in again.';
+
+async function acceptInvites(sql: TxSql, user: User): Promise<void> {
   const invites = await sql<{ id: string; shopId: string; role: string; barberId: string | null }[]>`
     SELECT id, shop_id, role, barber_id FROM staff_invites
     WHERE phone = ${user.phone} AND accepted_at IS NULL AND revoked_at IS NULL`;
   for (const inv of invites) {
+    if (inv.barberId) {
+      // Linking the profile merges its upcoming bookings into the person's one
+      // calendar. If they clash with bookings at another shop, leave this
+      // invite open with a note for the shop and let the sign-in go ahead.
+      try {
+        await sql.savepoint((sp) => sp`
+          UPDATE barbers SET user_id = ${user.id} WHERE id = ${inv.barberId} AND shop_id = ${inv.shopId} AND user_id IS NULL`);
+      } catch (err) {
+        if (!isOverlapError(err)) throw err;
+        await sql`UPDATE staff_invites SET last_error = ${INVITE_CLASH} WHERE id = ${inv.id}`;
+        continue;
+      }
+    }
     await sql`
       INSERT INTO shop_members (shop_id, user_id, role) VALUES (${inv.shopId}, ${user.id}, ${inv.role})
       ON CONFLICT (shop_id, user_id) DO NOTHING`;
-    if (inv.barberId) {
-      await sql`UPDATE barbers SET user_id = ${user.id} WHERE id = ${inv.barberId} AND shop_id = ${inv.shopId} AND user_id IS NULL`;
-    }
-    await sql`UPDATE staff_invites SET accepted_at = now() WHERE id = ${inv.id}`;
+    await sql`UPDATE staff_invites SET accepted_at = now(), last_error = '' WHERE id = ${inv.id}`;
   }
 }
 
@@ -123,12 +138,13 @@ export async function signOut(token: string, sql: Db = db()): Promise<void> {
   await sql`DELETE FROM sessions WHERE token_hash = ${hash(token)}`;
 }
 
-export async function updateProfile(userId: string, input: { name?: string; email?: string | null; smsOptIn?: boolean }, sql: Db = db()) {
+export async function updateProfile(userId: string, input: { name?: string; email?: string | null; smsOptIn?: boolean; locale?: Locale }, sql: Db = db()) {
   const [user] = await sql<User[]>`
     UPDATE users SET
       name = coalesce(${input.name ?? null}, name),
       email = CASE WHEN ${input.email !== undefined} THEN ${input.email ?? null} ELSE email END,
-      sms_opt_in = coalesce(${input.smsOptIn ?? null}, sms_opt_in)
+      sms_opt_in = coalesce(${input.smsOptIn ?? null}, sms_opt_in),
+      locale = coalesce(${input.locale ?? null}, locale)
     WHERE id = ${userId} RETURNING *`;
   return user!;
 }

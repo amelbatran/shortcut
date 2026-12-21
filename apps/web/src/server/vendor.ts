@@ -1,5 +1,7 @@
 import {
   parseClock,
+  createI18n,
+  currencyFor,
   resolvePolicy,
   slugify,
   type BarberInput,
@@ -11,9 +13,9 @@ import {
   type WorkingHoursInput,
 } from '@shortcut/core';
 import { requireShopAccess, requireUser } from './access';
-import { toPhone } from './auth';
+import { INVITE_CLASH, toPhone } from './auth';
 import { db, type Db } from './db';
-import { AppError, forbidden, notFound } from './errors';
+import { AppError, forbidden, isOverlapError, notFound } from './errors';
 import { sendSms } from './sms';
 import { config } from './config';
 import type { Barber, Service, Shop, User } from './types';
@@ -38,9 +40,9 @@ export async function signupShop(user: User | null, input: ShopSignupInput & { o
     const phone = toPhone(input.phone);
     const slug = await uniqueSlug(sql, input.name);
     const [shop] = await sql<Shop[]>`
-      INSERT INTO shops (name, slug, description, address_line, city, postal_code, country, latitude, longitude, timezone, phone, policy)
-      VALUES (${input.name}, ${slug}, ${input.description ?? ''}, ${input.addressLine}, ${input.city}, ${input.postalCode ?? ''}, ${input.country ?? 'US'},
-              ${input.latitude ?? null}, ${input.longitude ?? null}, ${input.timezone}, ${phone}, ${sql.json(resolvePolicy({}))})
+      INSERT INTO shops (name, slug, description, address_line, city, postal_code, country, latitude, longitude, timezone, phone, currency, policy)
+      VALUES (${input.name}, ${slug}, ${input.description ?? ''}, ${input.addressLine}, ${input.city}, ${input.postalCode ?? ''}, ${input.country ?? 'EG'},
+              ${input.latitude ?? null}, ${input.longitude ?? null}, ${input.timezone}, ${phone}, ${currencyFor(input.country ?? 'EG')}, ${sql.json(resolvePolicy({}))})
       RETURNING *`;
     await sql`INSERT INTO shop_members (shop_id, user_id, role) VALUES (${shop!.id}, ${owner.id}, 'owner')`;
     if (input.ownerCuts !== false) {
@@ -188,7 +190,7 @@ export async function inviteStaff(user: User | null, shopId: string, input: Invi
     if (input.barberId) {
       const [b] = await sql<Barber[]>`SELECT * FROM barbers WHERE id = ${input.barberId} AND shop_id = ${shopId}`;
       if (!b) throw notFound('This barber');
-      if (b.userId) throw new AppError('conflict', `${b.displayName} is already linked to an account.`);
+      if (b.userId) throw new AppError('conflict', '{name} is already linked to an account.', undefined, { name: b.displayName });
     }
     const [shop] = await sql<Shop[]>`SELECT * FROM shops WHERE id = ${shopId}`;
     const [existingUser] = await sql<User[]>`SELECT * FROM users WHERE phone = ${phone} AND deleted_at IS NULL`;
@@ -200,7 +202,12 @@ export async function inviteStaff(user: User | null, shopId: string, input: Invi
       if (input.barberId) {
         const clash = await sql`SELECT 1 FROM barbers WHERE shop_id = ${shopId} AND user_id = ${existingUser.id}`;
         if (clash.length) throw new AppError('conflict', 'That person already has a barber profile in this shop.');
-        await sql`UPDATE barbers SET user_id = ${existingUser.id} WHERE id = ${input.barberId}`;
+        try {
+          await sql.savepoint((sp) => sp`UPDATE barbers SET user_id = ${existingUser.id} WHERE id = ${input.barberId!}`);
+        } catch (err) {
+          if (isOverlapError(err)) throw new AppError('conflict', INVITE_CLASH);
+          throw err;
+        }
       }
       return { shop: shop!, added: true };
     }
@@ -212,9 +219,15 @@ export async function inviteStaff(user: User | null, shopId: string, input: Invi
       VALUES (${shopId}, ${phone}, ${input.role}, ${input.barberId ?? null}, ${inviter.id})`;
     return { shop: shop!, added: false };
   });
+  // The new member has no language on record yet: write in the inviter's.
+  const { t } = createI18n(inviter.locale ?? 'ar');
   await sendSms(
     phone,
-    `${inviter.name || 'Your shop'} added you to ${result.shop.name} on Shortcut. Sign in with this number to see your schedule: ${config.appUrl}/login?next=/dashboard`,
+    t('{who} added you to {shop} on Shortcut. Sign in with this number to see your schedule: {link}', {
+      who: inviter.name || t('Your shop'),
+      shop: result.shop.name,
+      link: `${config.appUrl}/login?next=/dashboard`,
+    }),
   );
   return result;
 }

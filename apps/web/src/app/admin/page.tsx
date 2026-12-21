@@ -5,9 +5,12 @@ import { Logo } from '@/components/Logo';
 import { getCurrentUser } from '@/server/session';
 import { listShopsForAdmin, platformStats } from '@/server/admin';
 import type { ShopStatus } from '@/server/types';
-import { shopStatusAction } from './actions';
+import { formatPrice } from '@shortcut/core';
+import { recordPaymentAction, shopStatusAction } from './actions';
 
 export const metadata = { title: 'Admin' };
+
+const BILLING = { trial: 'Free months', paid: 'Paid', due: 'Payment due', overdue: 'Overdue', not_started: '' } as const;
 
 const TABS: (ShopStatus | 'all')[] = ['pending', 'approved', 'suspended', 'rejected', 'all'];
 
@@ -39,7 +42,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {shops.length === 0 ? <div className="empty">No shops here.</div> : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Shop</th><th>Owner</th><th>City</th><th className="num">Barbers</th><th className="num">Bookings 30d</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Shop</th><th>Owner</th><th>City</th><th className="num">Barbers</th><th className="num">Bookings 30d</th><th>Status</th><th>Billing</th><th>Actions</th></tr></thead>
             <tbody>
               {shops.map((s) => (
                 <tr key={s.id}>
@@ -49,6 +52,24 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <td className="num">{s.barberCount}</td>
                   <td className="num">{s.bookings30d}</td>
                   <td><span className={`badge badge-${s.status}`}>{s.status}</span></td>
+                  <td>
+                    {s.billing === 'not_started' ? <span className="tiny muted">Starts on approval</span> : (
+                      <div className="stack" style={{ ['--gap' as string]: '4px' }}>
+                        <span><span className={`badge badge-bill-${s.billing}`}>{BILLING[s.billing]}</span></span>
+                        <span className="tiny muted">
+                          {s.billing === 'trial' ? `Free until ${s.trialEndsAt!.toISOString().slice(0, 10)}` : s.paidThrough ? `Paid through ${s.paidThrough}` : `Trial ended ${s.trialEndsAt!.toISOString().slice(0, 10)}`}
+                          {' · '}{formatPrice(s.monthlyFeeCents, 'EGP')}/month
+                        </span>
+                        <ActionForm action={recordPaymentAction} className="row">
+                          <input type="hidden" name="shopId" value={s.id} />
+                          <select className="input" name="months" defaultValue="1" style={{ minHeight: 32, width: 'auto' }} aria-label="Months paid">
+                            {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} mo</option>)}
+                          </select>
+                          <Submit className="btn btn-sm">Record payment</Submit>
+                        </ActionForm>
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <div className="row" style={{ ['--gap' as string]: '6px' }}>
                       {s.status === 'pending' ? <>{act(s.id, 'approve', 'Approve', 'btn btn-sm btn-dark')}{act(s.id, 'reject', 'Reject', 'btn btn-sm btn-danger')}</> : null}

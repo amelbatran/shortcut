@@ -7,6 +7,7 @@ export interface User {
   name: string;
   isPlatformAdmin: boolean;
   smsOptIn: boolean;
+  locale: 'ar' | 'en';
   createdAt: Date;
 }
 
@@ -30,9 +31,13 @@ export interface Shop {
   statusReason: string;
   policy: Partial<ShopPolicy>;
   plan: string;
-  commissionBps: number;
   createdAt: Date;
   approvedAt: Date | null;
+  approvedBy: string | null;
+  trialEndsAt: Date | null;
+  monthlyFeeCents: number;
+  /** Last day covered by a recorded payment, as YYYY-MM-DD. */
+  paidThrough: string | null;
 }
 
 export interface Service {

@@ -96,7 +96,7 @@ export async function createBooking(
       const { shop, service } = await loadShopAndService(sql, input.shopId, input.serviceId);
       const [{ count } = { count: 0 }] = await sql<{ count: number }[]>`
         SELECT count(*)::int AS count FROM bookings WHERE client_id = ${client.id} AND status IN ('pending', 'confirmed') AND starts_at > now()`;
-      if (count >= MAX_UPCOMING_PER_CLIENT) throw new AppError('policy', `You can have up to ${MAX_UPCOMING_PER_CLIENT} upcoming bookings.`);
+      if (count >= MAX_UPCOMING_PER_CLIENT) throw new AppError('policy', 'You can have up to {n} upcoming bookings.', undefined, { n: MAX_UPCOMING_PER_CLIENT });
 
       const startsAt = new Date(input.startsAt);
       const barberId = await chooseBarber(sql, { shop, service, barberId: input.barberId, startsAt, now: opts.now });
@@ -183,7 +183,7 @@ export async function cancelByClient(user: User | null, id: string, opts: { now?
     assertActive(b);
     const policy = await shopPolicy(sql, b.shopId);
     if (b.status === 'confirmed' && !clientCanChange(b.startsAt, policy, opts.now)) {
-      throw new AppError('policy', `This shop needs at least ${policy.cancelWindowHours} hours' notice to cancel online. Call the shop instead.`);
+      throw new AppError('policy', "This shop needs at least {n} hours' notice to cancel online. Call the shop instead.", undefined, { n: policy.cancelWindowHours });
     }
     await sql`UPDATE bookings SET status = 'cancelled', cancelled_by = 'client', updated_at = now() WHERE id = ${id}`;
     const view = (await getBookingView(sql, id))!;
@@ -208,7 +208,7 @@ export async function rescheduleByClient(
       const { shop, service } = await loadShopAndService(sql, b.shopId, b.serviceId);
       const policy = resolvePolicy(shop.policy);
       if (!clientCanChange(b.startsAt, policy, opts.now)) {
-        throw new AppError('policy', `This shop needs at least ${policy.cancelWindowHours} hours' notice to change a booking online.`);
+        throw new AppError('policy', "This shop needs at least {n} hours' notice to change a booking online.", undefined, { n: policy.cancelWindowHours });
       }
       const startsAt = new Date(input.startsAt);
       const barberId = await chooseBarber(sql, { shop, service, barberId: input.barberId, startsAt, excludeBookingId: b.id, now: opts.now });
@@ -228,7 +228,7 @@ export async function rescheduleByClient(
 }
 
 function assertActive(b: Booking) {
-  if (b.status !== 'pending' && b.status !== 'confirmed') throw new AppError('conflict', `This booking is already ${b.status.replace('_', ' ')}.`);
+  if (b.status !== 'pending' && b.status !== 'confirmed') throw new AppError('conflict', 'This booking is already {status}.', undefined, { status: b.status.replace('_', ' ') });
 }
 
 const ACTION_STATUS = { accept: 'confirmed', decline: 'declined', cancel: 'cancelled', complete: 'completed', no_show: 'no_show' } as const;
@@ -249,7 +249,7 @@ export async function shopBookingAction(
     try {
       assertTransition(b.status, to);
     } catch {
-      throw new AppError('conflict', `A ${b.status.replace('_', ' ')} booking cannot be marked ${to.replace('_', ' ')}.`);
+      throw new AppError('conflict', 'A {from} booking cannot be marked {to}.', undefined, { from: b.status.replace('_', ' '), to: to.replace('_', ' ') });
     }
     if ((to === 'completed' || to === 'no_show') && b.startsAt.getTime() > Date.now()) {
       throw new AppError('conflict', 'You can only close out a booking once it has started.');
@@ -317,4 +317,26 @@ export async function shopDayStats(user: User | null, shopId: string, sql: Db = 
     completedWeek: week!.completed,
     pendingCount: pending!.count,
   };
+}
+
+/**
+ * Time this shop's barbers are booked at other shops. Only the time range
+ * crosses over: never the client, the service or the other shop's name.
+ */
+export async function listBusyElsewhere(
+  user: User | null,
+  shopId: string,
+  range: { from: Date; to: Date },
+  sql: Db = db(),
+): Promise<{ barberId: string; startsAt: Date; endsAt: Date }[]> {
+  const m = await requireShopAccess(user, shopId, 'bookings.view_own', sql);
+  const onlyBarber = m.role === 'barber' ? m.barberId : null;
+  if (m.role === 'barber' && !onlyBarber) return [];
+  return sql<{ barberId: string; startsAt: Date; endsAt: Date }[]>`
+    SELECT b.id AS barber_id, bk.starts_at, bk.blocked_until AS ends_at
+    FROM barbers b JOIN bookings bk ON bk.barber_user_id = b.user_id AND bk.shop_id <> b.shop_id
+    WHERE b.shop_id = ${shopId} AND b.user_id IS NOT NULL
+      AND (${onlyBarber}::uuid IS NULL OR b.id = ${onlyBarber})
+      AND bk.status IN ('pending', 'confirmed') AND bk.starts_at < ${range.to} AND bk.blocked_until > ${range.from}
+    ORDER BY bk.starts_at`;
 }

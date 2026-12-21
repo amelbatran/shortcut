@@ -1,8 +1,11 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/server/session';
 import { LoginPanel } from './LoginPanel';
+import { getI18n } from '@/lib/i18n';
 
-export const metadata = { title: 'Sign in' };
+export async function generateMetadata() {
+  return { title: (await getI18n()).t('Sign in') };
+}
 
 const safeNext = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/');
 

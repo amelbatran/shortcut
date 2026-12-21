@@ -2,13 +2,15 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { ZodError, type ZodType } from 'zod';
 import { userFromToken } from './auth';
-import { AppError } from './errors';
+import { createI18n, isLocale, pickLocale, type Locale } from '@shortcut/core';
+import { AppError, translateError } from './errors';
 import { SESSION_COOKIE } from './session';
 import type { User } from './types';
 
 export interface ApiContext<P> {
   req: Request;
   params: P;
+  locale: Locale;
   user: User | null;
   /** The bearer or cookie token that authenticated this request. */
   token: string | null;
@@ -35,17 +37,24 @@ function sameOrigin(req: Request): boolean {
   }
 }
 
-export function errorResponse(err: unknown): NextResponse {
+/** The request's language: the locale cookie (web) or Accept-Language (mobile). */
+export function requestLocale(req: Request): Locale {
+  const cookie = (req.headers.get('cookie') ?? '').split(/;\s*/).find((c) => c.startsWith('sc_locale='))?.slice(10);
+  return isLocale(cookie) ? cookie : pickLocale(req.headers.get('accept-language'));
+}
+
+export function errorResponse(err: unknown, locale: Locale = 'en'): NextResponse {
+  const i18n = createI18n(locale);
   if (err instanceof AppError) {
-    return NextResponse.json({ error: { code: err.code, message: err.message, details: err.details } }, { status: err.status });
+    return NextResponse.json({ error: { code: err.code, message: translateError(err, i18n), details: err.details } }, { status: err.status });
   }
   if (err instanceof ZodError) {
     const first = err.issues[0];
-    const message = first ? `${first.path.join('.') || 'input'}: ${first.message}` : 'Invalid input';
+    const message = first ? `${first.path.join('.') || 'input'}: ${first.message}` : i18n.t('Invalid input');
     return NextResponse.json({ error: { code: 'bad_request', message, details: err.issues } }, { status: 400 });
   }
   console.error(err);
-  return NextResponse.json({ error: { code: 'internal', message: 'Something went wrong on our side. Try again.' } }, { status: 500 });
+  return NextResponse.json({ error: { code: 'internal', message: i18n.t('Something went wrong on our side. Try again.') } }, { status: 500 });
 }
 
 /** Wraps a route handler: auth, CSRF check, validation helpers and error mapping. */
@@ -60,6 +69,7 @@ export function route<P = Record<string, string>>(fn: (ctx: ApiContext<P>) => Pr
       const url = new URL(req.url);
       const ctx: ApiContext<P> = {
         req,
+        locale: requestLocale(req),
         params: await segment.params,
         user,
         token,
@@ -77,7 +87,7 @@ export function route<P = Record<string, string>>(fn: (ctx: ApiContext<P>) => Pr
       if (result instanceof Response) return result;
       return NextResponse.json(result ?? { ok: true });
     } catch (err) {
-      return errorResponse(err);
+      return errorResponse(err, requestLocale(req));
     }
   };
 }

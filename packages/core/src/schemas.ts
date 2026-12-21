@@ -33,7 +33,7 @@ export const shopSignupSchema = z.object({
   addressLine: z.string().trim().min(3).max(160),
   city: z.string().trim().min(2).max(80),
   postalCode: z.string().trim().max(20).optional().default(''),
-  country: z.string().trim().length(2).toUpperCase().default('US'),
+  country: z.string().trim().length(2).toUpperCase().default('EG'),
   timezone: z.string().refine(isValidTimeZone, 'Unknown time zone'),
   phone: z.string().trim().min(6).max(32),
   description: z.string().trim().max(1000).optional().default(''),

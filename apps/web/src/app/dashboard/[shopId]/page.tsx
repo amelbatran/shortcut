@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { DateTime } from 'luxon';
 import { formatPrice, initials, todayIn } from '@shortcut/core';
 import { loadDashboard } from '@/server/dashboard';
-import { listPendingRequests, listShopBookings, shopDayStats } from '@/server/bookings';
+import { listBusyElsewhere, listPendingRequests, listShopBookings, shopDayStats } from '@/server/bookings';
 import { db } from '@/server/db';
 import { fmt } from '@/lib/time';
 import { quickBookingAction } from './actions';
@@ -27,8 +27,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
       AND (${isOwnOnly ? membership.barberId : null}::uuid IS NULL OR id = ${isOwnOnly ? membership.barberId : null})
     ORDER BY sort_order, display_name`;
   const ids = barbers.map((b) => b.id);
-  const [bookings, hours, offs, stats, pending] = await Promise.all([
+  const [bookings, busyElsewhere, hours, offs, stats, pending] = await Promise.all([
     listShopBookings(user, shopId, { from, to }),
+    listBusyElsewhere(user, shopId, { from, to }),
     db()<{ barberId: string; startMin: number; endMin: number }[]>`
       SELECT barber_id, start_min, end_min FROM working_hours WHERE barber_id = ANY(${ids}) AND weekday = ${day.weekday}`,
     db()<{ barberId: string; startsAt: Date; endsAt: Date; note: string }[]>`
@@ -109,6 +110,11 @@ export default async function Calendar({ params, searchParams }: { params: Promi
                         const bottom = Math.min(span * HOUR, top(o.endsAt));
                         return <div key={i} className="appt off" style={{ top: t + 2, height: Math.max(18, bottom - t - 4) }}><span className="strong">Time off</span><span>{o.note}</span></div>;
                       })}
+                      {busyElsewhere.filter((x) => x.barberId === b.id).map((x, i) => (
+                        <div key={`busy-${i}`} className="appt off busy" title="Booked at another shop" style={{ top: top(x.startsAt) + 2, height: Math.max(18, top(x.endsAt) - top(x.startsAt) - 4) }}>
+                          <span className="strong">Busy</span><span>At another shop</span>
+                        </div>
+                      ))}
                       {visible.filter((x) => x.barberId === b.id).map((x) => (
                         <Link key={x.id} href={`/dashboard/${shopId}/bookings/${x.id}`} className={`appt ${x.status} ${x.source}`} style={{ top: top(x.startsAt) + 2, height: Math.max(20, top(x.endsAt) - top(x.startsAt) - 4) }}>
                           <span className="strong">{fmt.time(x.startsAt, zone)} {x.clientName}</span>

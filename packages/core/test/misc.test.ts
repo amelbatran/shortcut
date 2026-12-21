@@ -52,8 +52,9 @@ describe('roles', () => {
 
 describe('format', () => {
   it('formats money, duration, names', () => {
-    expect(formatPrice(3500)).toBe('$35');
-    expect(formatPrice(3550)).toBe('$35.50');
+    expect(formatPrice(3500, 'USD', 'en-US')).toBe('$35');
+    expect(formatPrice(3550, 'USD', 'en-US')).toBe('$35.50');
+    expect(formatPrice(15000).replace(/\s/g, ' ')).toBe('EGP 150');
     expect(formatDuration(45)).toBe('45 min');
     expect(formatDuration(90)).toBe('1 h 30 min');
     expect(slugify('Bedford Cuts & Shave!')).toBe('bedford-cuts-and-shave');
@@ -61,8 +62,10 @@ describe('format', () => {
   });
 
   it('normalises phone numbers', () => {
-    expect(normalizePhone('(555) 123-4567')).toBe('+15551234567');
-    expect(normalizePhone('1 555 123 4567')).toBe('+15551234567');
+    expect(normalizePhone('010 1234 5678')).toBe('+201012345678');
+    expect(normalizePhone('+20 10 1234 5678')).toBe('+201012345678');
+    expect(normalizePhone('(555) 123-4567', '1')).toBe('+15551234567');
+    expect(normalizePhone('1 555 123 4567', '1')).toBe('+15551234567');
     expect(normalizePhone('+44 7700 900123')).toBe('+447700900123');
     expect(normalizePhone('07700 900123', '44')).toBe('+447700900123');
     expect(normalizePhone('abc')).toBeNull();

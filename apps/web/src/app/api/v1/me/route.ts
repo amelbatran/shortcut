@@ -12,6 +12,7 @@ const profile = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   email: z.string().email().nullable().optional(),
   smsOptIn: z.boolean().optional(),
+  locale: z.enum(['ar', 'en']).optional(),
 });
 
 export const PATCH = route(async ({ user, body }) => ({ user: await updateProfile(requireUser(user).id, await body(profile)) }));
