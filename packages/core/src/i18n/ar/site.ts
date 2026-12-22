@@ -211,6 +211,10 @@ export const site: Dict = {
   'Booking link': 'لينك الحجز',
   Copied: 'اتنسخ',
   Copy: 'انسخ',
+
+  // Privacy policy
+  'Privacy policy': 'سياسة الخصوصية',
+  'Last updated': 'آخر تحديث',
 };
 
 /** English plural forms for plural keys first used in this area (see tn()). */

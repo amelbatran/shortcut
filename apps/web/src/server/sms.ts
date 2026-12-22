@@ -1,4 +1,5 @@
 import { config } from './config';
+import { isExpoToken, sendFcm } from './fcm';
 
 export interface SmsResult {
   ok: boolean;
@@ -30,6 +31,15 @@ export async function sendSms(to: string, body: string): Promise<SmsResult> {
 export async function sendPush(tokens: string[], title: string, body: string, data: Record<string, unknown> = {}) {
   if (!tokens.length) return { ok: true, invalid: [] as string[] };
   if (process.env.NODE_ENV === 'test') return { ok: true, invalid: [] as string[] };
+  // The Expo app registers Expo tokens; the Flutter app registers Firebase ones.
+  const expo = tokens.filter(isExpoToken);
+  const fcm = tokens.filter((t) => !isExpoToken(t));
+  const [a, b] = await Promise.all([sendExpo(expo, title, body, data), sendFcm(fcm, title, body, data)]);
+  return { ok: a.ok && b.ok, invalid: [...a.invalid, ...b.invalid] };
+}
+
+async function sendExpo(tokens: string[], title: string, body: string, data: Record<string, unknown>) {
+  if (!tokens.length) return { ok: true, invalid: [] as string[] };
   try {
     const res = await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST',

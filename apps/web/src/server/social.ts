@@ -2,6 +2,7 @@ import { requireUser } from './access';
 import { db, type Db } from './db';
 import { AppError, notFound } from './errors';
 import type { User } from './types';
+import { isExpoToken, isFcmToken } from './fcm';
 
 export async function createReview(user: User | null, bookingId: string, input: { rating: number; comment?: string }, sql: Db = db()) {
   const u = requireUser(user);
@@ -31,7 +32,7 @@ export async function favoriteShopIds(user: User | null, sql: Db = db()): Promis
 
 export async function registerPushToken(user: User | null, token: string, platform: string, sql: Db = db()) {
   const u = requireUser(user);
-  if (!/^Expo(nent)?PushToken\[.+\]$/.test(token)) throw new AppError('bad_request', 'Not an Expo push token.');
+  if (!isExpoToken(token) && !isFcmToken(token)) throw new AppError('bad_request', 'Not a push token.');
   await sql`
     INSERT INTO push_tokens (token, user_id, platform) VALUES (${token}, ${u.id}, ${platform})
     ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id, platform = EXCLUDED.platform`;
