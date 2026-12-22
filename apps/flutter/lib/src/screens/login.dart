@@ -73,7 +73,7 @@ class _LoginState extends State<LoginScreen> {
               H2(i.t('Sign in with your phone')),
               Muted(i.t('We text you a 6-digit code. No password needed.')),
               Field(label: i.t('Mobile number'), controller: _phone, ltr: true, hint: '010 1234 5678', keyboard: TextInputType.phone, autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() {})),
-              Field(label: i.t('Your name'), controller: _name, hint: i.t('So the barber knows who to expect'), autofill: const [AutofillHints.name]),
+              Field(label: i.t('Your name'), controller: _name, hint: i.t('So the salon knows who to expect'), autofill: const [AutofillHints.name]),
               if (_error != null) ErrorBox(_error!),
               AppButton(i.t('Text me a code'), busy: _busy, onPressed: _phone.text.trim().length < 7 ? null : () => _run(() async {
                 final r = await app.requestCode(_phone.text);

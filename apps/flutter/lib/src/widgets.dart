@@ -53,8 +53,9 @@ class Muted extends StatelessWidget {
 enum ButtonVariant { primary, dark, outline, danger }
 
 class AppButton extends StatelessWidget {
-  const AppButton(this.title, {super.key, this.onPressed, this.variant = ButtonVariant.dark, this.busy = false, this.small = false});
+  const AppButton(this.title, {super.key, this.onPressed, this.variant = ButtonVariant.dark, this.busy = false, this.small = false, this.icon});
   final String title;
+  final IconData? icon;
   final VoidCallback? onPressed;
   final ButtonVariant variant;
   final bool busy, small;
@@ -83,7 +84,11 @@ class AppButton extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(small ? 999 : 14), side: BorderSide(color: border)),
             textStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: small ? 13 : 16),
           ),
-          child: busy ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg)) : Text(title, textAlign: TextAlign.center),
+          child: busy
+              ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+              : icon == null
+                  ? Text(title, textAlign: TextAlign.center)
+                  : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: small ? 16 : 20, color: fg), const SizedBox(width: 6), Text(title)]),
         ),
       ),
     );

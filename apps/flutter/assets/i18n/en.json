@@ -7,6 +7,10 @@
   "one": "{n} star",
   "other": "{n} stars"
  },
+ "{n} stylists": {
+  "one": "{n} stylist",
+  "other": "{n} stylists"
+ },
  "{n} bookings": {
   "one": "{n} booking",
   "other": "{n} bookings"

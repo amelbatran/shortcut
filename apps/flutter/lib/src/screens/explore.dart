@@ -5,9 +5,8 @@ import '../api.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'filters.dart';
 import 'shop_row.dart';
-
-const _filters = [('All', ''), ('Fade', 'fade'), ('Beard', 'beard'), ('Shave', 'shave'), ('Kids', 'kids')];
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -18,6 +17,7 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreState extends State<ExploreScreen> {
   final _q = TextEditingController();
   String _query = '';
+  String _day = '';
   List<ShopCard>? _shops;
   Booking? _next;
   String? _error;
@@ -31,8 +31,7 @@ class _ExploreState extends State<ExploreScreen> {
   Future<void> _load() async {
     final app = AppScope.read(context);
     try {
-      final q = _query.isEmpty ? '' : '&q=${Uri.encodeQueryComponent(_query)}';
-      final shops = ShopCard.list((await app.api.get('/api/v1/shops?limit=30$q'))['shops']);
+      final shops = ShopCard.list((await app.api.get(shopsPath(query: _query, day: _day)))['shops']);
       Booking? next;
       if (app.user != null) {
         final upcoming = Booking.list((await app.api.get('/api/v1/bookings'))['upcoming']);
@@ -52,6 +51,27 @@ class _ExploreState extends State<ExploreScreen> {
     _load();
   }
 
+  void _pickDay(String day) {
+    setState(() {
+      _day = day;
+      _shops = null;
+    });
+    _load();
+  }
+
+  Future<void> _openMap() async {
+    final r = await context.push<(String, String)>(Uri(path: '/map', queryParameters: {if (_query.isNotEmpty) 'q': _query, if (_day.isNotEmpty) 'day': _day}).toString());
+    if (r != null && mounted && (r.$1 != _query || r.$2 != _day)) {
+      _q.text = r.$1;
+      setState(() {
+        _query = r.$1;
+        _day = r.$2;
+        _shops = null;
+      });
+      _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final i = context.i18n;
@@ -62,20 +82,6 @@ class _ExploreState extends State<ExploreScreen> {
         onRefresh: _load,
         children: [
           const Align(alignment: AlignmentDirectional.centerStart, child: Wordmark(height: 22)),
-          H1(i.t('Book your next cut')),
-          TextField(
-            controller: _q,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _search,
-            decoration: InputDecoration(hintText: i.t('Search shops or services'), prefixIcon: const Icon(Icons.search, color: AppColors.muted)),
-          ),
-          ChipRow(children: [
-            for (final (label, value) in _filters)
-              AppChip(i.t(label), on: _query == value, onTap: () {
-                _q.text = value;
-                _search(value);
-              }),
-          ]),
           if (next != null)
             AppCard(
               dark: true,
@@ -94,14 +100,31 @@ class _ExploreState extends State<ExploreScreen> {
                 ),
               ]),
             ),
-          H2(_query.isNotEmpty ? i.t('Shops for "{query}"', {'query': _query}) : i.t('Shops near you')),
+          H1(i.t('Book your next visit')),
+          TextField(
+            controller: _q,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _search,
+            decoration: InputDecoration(hintText: i.t('Search salons or services'), prefixIcon: const Icon(Icons.search, color: AppColors.muted)),
+          ),
+          FilterChips(
+            query: _query,
+            day: _day,
+            onDay: _pickDay,
+            onQuery: (v) {
+              _q.text = v;
+              _search(v);
+            },
+          ),
+          Row(children: [
+            Expanded(child: H2(_query.isNotEmpty ? i.t('Salons for "{query}"', {'query': _query}) : i.t('Salons near you'))),
+            AppButton(i.t('Map'), small: true, icon: Icons.map_outlined, variant: ButtonVariant.outline, onPressed: _openMap),
+          ]),
           if (_error != null) ErrorBox(_error!),
           if (_shops == null && _error == null) const Loading(),
-          if (_shops != null && _shops!.isEmpty) EmptyBox(i.t('No shops match that yet.')),
+          if (_shops != null && _shops!.isEmpty) EmptyBox(_day.isNotEmpty ? i.t('No salons have free times then. Try another day.') : i.t('No salons match that yet.')),
           if (_shops != null)
-            Column(children: [
-              for (var k = 0; k < _shops!.length; k++) Padding(padding: const EdgeInsets.only(bottom: 10), child: ShopRow(shop: _shops![k], index: k)),
-            ]),
+            ShopGrid(shops: _shops!),
         ],
       ),
     );

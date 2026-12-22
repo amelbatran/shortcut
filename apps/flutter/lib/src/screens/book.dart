@@ -111,9 +111,9 @@ class _PickerState extends State<_Picker> {
     final payNow = service != null && payMode != 'off' ? requiredOnlineCents(service.priceCents, payMode, d.policy.depositPercent) : 0;
     final payNote = switch (payMode) {
       'full' => i.t('Pay online to book'),
-      'deposit' => i.t('Pay {amount} now to hold your time, the rest at the shop', {'amount': i.price(payNow, d.currency)}),
+      'deposit' => i.t('Pay {amount} now to hold your time, the rest at the salon', {'amount': i.price(payNow, d.currency)}),
       'optional' when _payOnline => null,
-      _ => i.t('Pay at the shop'),
+      _ => i.t('Pay at the salon'),
     };
     final title = app.user == null
         ? i.t('Sign in to book')
@@ -151,7 +151,7 @@ class _PickerState extends State<_Picker> {
                 }),
             ]),
           ],
-          Eyebrow(i.t('Barber')),
+          Eyebrow(i.t('Stylist')),
           ChipRow(children: [
             AppChip(i.t('Any available'), on: _barberId == _any, onTap: () {
               setState(() => _barberId = _any);
@@ -223,7 +223,7 @@ class _PickerState extends State<_Picker> {
                   }),
               ]);
             }),
-          if (widget.rescheduleId == null) Field(label: i.t('Notes for the barber'), controller: _notes, hint: i.t('Optional'), maxLines: 4),
+          if (widget.rescheduleId == null) Field(label: i.t('Notes for your stylist'), controller: _notes, hint: i.t('Optional'), maxLines: 4),
           if (payMode == 'optional' && service != null)
             Row(children: [
               Switch(value: _payOnline, onChanged: (v) => setState(() => _payOnline = v)),

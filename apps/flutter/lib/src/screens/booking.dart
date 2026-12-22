@@ -70,10 +70,10 @@ class _BookingState extends State<BookingScreen> with WidgetsBindingObserver {
     final payLine = paid >= b.priceCents && paid > 0
         ? i.t('Paid online: {paid}', {'paid': i.price(paid, b.currency)})
         : paid > 0
-            ? i.t('{paid} paid online · {due} at the shop', {'paid': i.price(paid, b.currency), 'due': i.price(b.priceCents - paid, b.currency)})
+            ? i.t('{paid} paid online · {due} at the salon', {'paid': i.price(paid, b.currency), 'due': i.price(b.priceCents - paid, b.currency)})
             : awaiting && pay != null
-                ? i.t('{now} now · {due} at the shop', {'now': i.price(hold, b.currency), 'due': i.price((b.priceCents - hold).clamp(0, b.priceCents), b.currency)})
-                : i.t('{price} at the shop', {'price': i.price(b.priceCents, b.currency)});
+                ? i.t('{now} now · {due} at the salon', {'now': i.price(hold, b.currency), 'due': i.price((b.priceCents - hold).clamp(0, b.priceCents), b.currency)})
+                : i.t('{price} at the salon', {'price': i.price(b.priceCents, b.currency)});
 
     Future<void> startPayment() async {
       setState(() => _paying = true);
@@ -134,8 +134,8 @@ class _BookingState extends State<BookingScreen> with WidgetsBindingObserver {
             padding: const EdgeInsets.all(16),
             child: Column(children: [
               row(i.t('Service'), '${b.serviceName} · ${i.duration(b.durationMin)}'),
-              row(i.t('Barber'), b.barberName),
-              InkWell(onTap: () => context.push('/shop/${b.shopSlug}'), child: row(i.t('Shop'), '${b.shopName}\n${b.shopAddress}')),
+              row(i.t('Stylist'), b.barberName),
+              InkWell(onTap: () => context.push('/shop/${b.shopSlug}'), child: row(i.t('Salon'), '${b.shopName}\n${b.shopAddress}')),
               row(i.t('Pay'), refunded > 0 ? '$payLine\n${i.t('{amount} refunded to you', {'amount': i.price(refunded, b.currency)})}' : payLine),
               if (b.notes.isNotEmpty) row(i.t('Notes'), b.notes),
             ]),

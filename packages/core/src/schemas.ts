@@ -126,7 +126,9 @@ export const searchShopsSchema = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   maxPriceCents: z.coerce.number().int().min(0).optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
+  /** Only shops with a free time on that day (in the shop's own time zone). Weekend is Friday and Saturday. */
+  available: z.enum(['today', 'tomorrow', 'weekend']).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export type ShopSignupInput = z.infer<typeof shopSignupSchema>;

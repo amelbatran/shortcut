@@ -60,7 +60,7 @@ class _ShopModeState extends State<ShopModeScreen> {
     Widget pair(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 8), Expanded(child: b)]);
 
     return Scaffold(
-      appBar: AppBar(title: Text(m?.shopName ?? i.t('Shop'))),
+      appBar: AppBar(title: Text(m?.shopName ?? i.t('Salon'))),
       body: AppPage(onRefresh: _load, children: [
         if (_error != null) ErrorBox(_error!),
         if (_pending?.isNotEmpty ?? false)

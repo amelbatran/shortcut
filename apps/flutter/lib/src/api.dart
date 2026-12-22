@@ -92,9 +92,11 @@ class ShopCard {
         minPriceCents = (j['minPriceCents'] as num?)?.toInt(),
         currency = j['currency'] as String? ?? 'EGP',
         distanceKm = (j['distanceKm'] as num?)?.toDouble(),
+        latitude = (j['latitude'] as num?)?.toDouble(),
+        longitude = (j['longitude'] as num?)?.toDouble(),
         nextFreeAt = j['nextFreeAt'] as String?;
   final String id, name, slug, city, timezone, currency;
-  final double? rating, distanceKm;
+  final double? rating, distanceKm, latitude, longitude;
   final int reviewCount;
   final int? minPriceCents;
   final String? nextFreeAt;
@@ -153,6 +155,8 @@ class Storefront {
         description = (j['shop'] as Map)['description'] as String? ?? '',
         addressLine = (j['shop'] as Map)['addressLine'] as String? ?? '',
         city = (j['shop'] as Map)['city'] as String? ?? '',
+        latitude = ((j['shop'] as Map)['latitude'] as num?)?.toDouble(),
+        longitude = ((j['shop'] as Map)['longitude'] as num?)?.toDouble(),
         timezone = (j['shop'] as Map)['timezone'] as String? ?? 'Africa/Cairo',
         currency = (j['shop'] as Map)['currency'] as String? ?? 'EGP',
         policy = Policy(((j['shop'] as Map)['policy'] as Map).cast<String, dynamic>()),
@@ -165,6 +169,7 @@ class Storefront {
         hours = _list(j['hours']),
         isFavorite = j['isFavorite'] as bool? ?? false;
   final String shopId, name, slug, description, addressLine, city, timezone, currency;
+  final double? latitude, longitude;
   final Policy policy;
   final List<Service> services;
   final List<Barber> barbers;

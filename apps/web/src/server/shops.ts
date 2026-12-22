@@ -47,13 +47,31 @@ export async function searchShops(input: Partial<SearchShopsInput> = {}, sql: Db
   }));
   if (input.maxPriceCents != null) cards = cards.filter((c) => c.minPriceCents != null && c.minPriceCents <= input.maxPriceCents!);
   if (input.lat != null) cards.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9));
+  if (input.available) {
+    // Free times decide which shops are in, so work them out before cutting the list.
+    await Promise.all(cards.map(async (c) => (c.nextFreeAt = await nextFreeSlot(c.id, sql, new Date(), input.available))));
+    return cards.filter((c) => c.nextFreeAt).slice(0, input.limit ?? 20);
+  }
   cards = cards.slice(0, input.limit ?? 20);
   await Promise.all(cards.map(async (c) => (c.nextFreeAt = await nextFreeSlot(c.id, sql))));
   return cards;
 }
 
-/** Earliest bookable start for the shop's shortest service over the next week. */
-export async function nextFreeSlot(shopId: string, sql: Db = db(), now = new Date()): Promise<string | null> {
+export type AvailableOn = 'today' | 'tomorrow' | 'weekend';
+
+/** Day offsets from today (0 = today) that a day filter covers. Weekend is the coming Friday and Saturday. */
+export function daysFor(today: string, on?: AvailableOn): number[] {
+  if (on === 'today') return [0];
+  if (on === 'tomorrow') return [1];
+  const all = [0, 1, 2, 3, 4, 5, 6];
+  if (on !== 'weekend') return all;
+  const dow = (d: number) => new Date(`${addDays(today, d)}T12:00:00Z`).getUTCDay(); // 5 Fri, 6 Sat
+  const first = all.find((d) => dow(d) === 5 || dow(d) === 6)!;
+  return dow(first) === 5 ? [first, first + 1] : [first];
+}
+
+/** Earliest bookable start for the shop's shortest service over the next week, or on the days `on` names. */
+export async function nextFreeSlot(shopId: string, sql: Db = db(), now = new Date(), on?: AvailableOn): Promise<string | null> {
   const [ctx] = await sql<{ timezone: string; policy: Shop['policy']; serviceId: string; durationMin: number; bufferMin: number }[]>`
     SELECT s.timezone, s.policy, sv.id AS service_id, sv.duration_min, sv.buffer_min
     FROM shops s JOIN services sv ON sv.shop_id = s.id AND sv.active
@@ -61,7 +79,8 @@ export async function nextFreeSlot(shopId: string, sql: Db = db(), now = new Dat
   if (!ctx) return null;
   const policy = resolvePolicy(ctx.policy);
   const today = todayIn(ctx.timezone, now);
-  for (let d = 0; d < Math.min(7, policy.bookingWindowDays); d++) {
+  for (const d of daysFor(today, on)) {
+    if (d >= policy.bookingWindowDays) break;
     const date = addDays(today, d);
     const barbers = await loadBarberAvailability(sql, shopId, ctx.serviceId, date, ctx.timezone);
     const slots = generateCombinedSlots(

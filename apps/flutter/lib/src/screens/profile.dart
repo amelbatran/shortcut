@@ -89,7 +89,7 @@ class _ProfileState extends State<ProfileScreen> {
       if (app.memberships.isNotEmpty)
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            H2(i.t('Shop mode')),
+            H2(i.t('Salon mode')),
             for (final m in app.memberships)
               InkWell(
                 onTap: () => context.push('/shop-mode/${m.shopId}'),

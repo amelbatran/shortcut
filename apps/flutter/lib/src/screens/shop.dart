@@ -1,11 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'map.dart';
 
 class ShopScreen extends StatelessWidget {
   const ShopScreen({super.key, required this.slug});
@@ -54,17 +54,47 @@ class ShopScreen extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(d.name, style: const TextStyle(color: AppColors.onInk, fontSize: 24, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 4),
-                        Text(d.rating != null ? '★ ${d.rating!.toStringAsFixed(1)} (${i.tn('{n} reviews', d.reviewCount)})' : i.t('New on Shortcut'), style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 13)),
+                        if (d.rating == null)
+                          Text(i.t('New on Shortcut'), style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 13))
+                        else
+                          Semantics(
+                            button: true,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(99),
+                              onTap: () => _showReviews(context, d),
+                              child: Container(
+                                margin: const EdgeInsets.only(top: 2),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(color: AppColors.onInk.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Text('★ ${d.rating!.toStringAsFixed(1)}', style: const TextStyle(color: AppColors.onInk, fontSize: 13, fontWeight: FontWeight.w700)),
+                                  const SizedBox(width: 6),
+                                  Text(i.tn('{n} reviews', d.reviewCount), style: const TextStyle(color: AppColors.onInk, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.onInk)),
+                                  const Icon(Icons.chevron_right, size: 16, color: AppColors.onInk),
+                                ]),
+                              ),
+                            ),
+                          ),
                       ]),
                     ),
                   ]),
                   const SizedBox(height: 12),
-                  InkWell(
-                    onTap: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent('${d.name}, ${d.addressLine}, ${d.city}')}'), mode: LaunchMode.externalApplication),
-                    child: Text('${d.addressLine}, ${d.city} · ${i.tn('{n} barbers', d.barbers.length)}', style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 13)),
-                  ),
+                  Text('${d.addressLine}, ${d.city} · ${i.tn('{n} stylists', d.barbers.length)}', style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 13)),
                 ]),
               ),
+              if (d.description.isNotEmpty || d.latitude != null) H2(i.t('About')),
+              if (d.description.isNotEmpty) Text(d.description, style: const TextStyle(color: AppColors.ink, fontSize: 15, height: 1.45)),
+              if (d.latitude != null && d.longitude != null)
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  MapThumbnail(
+                    lat: d.latitude!,
+                    lng: d.longitude!,
+                    label: d.name,
+                    onTap: () => showLocationChoices(context, slug: d.slug, name: d.name, lat: d.latitude!, lng: d.longitude!),
+                  ),
+                  const SizedBox(height: 6),
+                  Muted('${d.addressLine}, ${d.city}', small: true),
+                ]),
               H2(i.t('Services')),
               for (final s in d.services)
                 AppCard(
@@ -79,34 +109,22 @@ class ShopScreen extends StatelessWidget {
                     AppButton(i.t('Book'), small: true, variant: ButtonVariant.outline, onPressed: () => book({'serviceId': s.id})),
                   ]),
                 ),
-              H2(i.t('Barbers')),
-              Wrap(spacing: 14, runSpacing: 14, children: [
-                for (var k = 0; k < d.barbers.length; k++)
-                  InkWell(
+              H2(i.t('Team')),
+              SizedBox(
+                height: 168,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  itemCount: d.barbers.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, k) => _BarberCard(
+                    name: d.barbers[k].displayName,
+                    services: d.barbers[k].serviceIds.length,
+                    index: k,
                     onTap: () => book({'barberId': d.barbers[k].id}),
-                    child: SizedBox(
-                      width: 72,
-                      child: Column(children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: k == 0 ? AppColors.ink : AppColors.line,
-                          child: Text(initials(d.barbers[k].displayName), style: TextStyle(color: k == 0 ? AppColors.onInk : AppColors.ink, fontWeight: FontWeight.w600, fontSize: 17)),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(d.barbers[k].displayName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.ink)),
-                      ]),
-                    ),
                   ),
-              ]),
-              if (d.reviews.isNotEmpty) H2(i.t('Reviews')),
-              for (final r in d.reviews.take(5))
-                AppCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${'★' * ((r['rating'] as num?)?.toInt() ?? 0)} ${r['clientName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink)),
-                    const SizedBox(height: 4),
-                    Text('${r['comment'] ?? ''}', style: const TextStyle(color: AppColors.ink)),
-                  ]),
                 ),
+              ),
               H2(i.t('Hours')),
               AppCard(
                 child: Column(children: [
@@ -123,11 +141,95 @@ class ShopScreen extends StatelessWidget {
                     ),
                 ]),
               ),
-              if (d.description.isNotEmpty) Muted(d.description),
             ],
           ),
         );
       },
     );
   }
+}
+
+/// One barber or stylist in the shop's carousel.
+class _BarberCard extends StatelessWidget {
+  const _BarberCard({required this.name, required this.services, required this.index, required this.onTap});
+  final String name;
+  final int services, index;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = context.i18n;
+    const bgs = [AppColors.ink, AppColors.brand, AppColors.mint];
+    return Semantics(
+      button: true,
+      label: i.t('Book with {barber}', {'barber': name}),
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 132,
+        child: Material(
+          color: AppColors.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.line)),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+              child: Column(children: [
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: bgs[index % 3],
+                  child: Text(initials(name), style: TextStyle(color: index % 3 == 0 ? AppColors.onInk : AppColors.ink, fontWeight: FontWeight.w700, fontSize: 18)),
+                ),
+                const SizedBox(height: 8),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                const SizedBox(height: 2),
+                Text(i.tn('{n} services', services), maxLines: 1, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                const Spacer(),
+                Text(i.t('Book'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentText)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The shop's reviews, opened from its star rating.
+void _showReviews(BuildContext context, Storefront d) {
+  final i = context.i18n;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.ground,
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.92,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        children: [
+          Text('★ ${d.rating?.toStringAsFixed(1) ?? ''}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Muted(i.tn('{n} reviews', d.reviewCount)),
+          const SizedBox(height: 16),
+          if (d.reviews.isEmpty) EmptyBox(i.t('No reviews yet.')),
+          for (final r in d.reviews)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${'★' * ((r['rating'] as num?)?.toInt() ?? 0)} ${r['clientName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  if ('${r['comment'] ?? ''}'.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('${r['comment']}', style: const TextStyle(color: AppColors.ink)),
+                  ],
+                ]),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'screens/map.dart';
 import 'screens/book.dart';
 import 'screens/booking.dart';
 import 'screens/explore.dart';
@@ -25,6 +26,10 @@ GoRouter buildRouter() => GoRouter(
           ],
         ),
         GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(
+          path: '/map',
+          builder: (_, s) => MapScreen(query: s.uri.queryParameters['q'] ?? '', day: s.uri.queryParameters['day'] ?? '', focus: s.uri.queryParameters['focus']),
+        ),
         GoRoute(path: '/shop/:slug', builder: (_, s) => ShopScreen(slug: s.pathParameters['slug']!)),
         GoRoute(
           path: '/book/:slug',

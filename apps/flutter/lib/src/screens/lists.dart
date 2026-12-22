@@ -71,13 +71,13 @@ class SavedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.app;
     final i = app.i18n;
-    if (app.user == null) return SignInPrompt(i.t('Sign in to save your favourite shops.'));
+    if (app.user == null) return SignInPrompt(i.t('Sign in to save your favourite salons.'));
     return Loader<List<ShopCard>>(
       key: ValueKey(app.user!.id),
       load: (api) async => ShopCard.list((await api.get('/api/v1/favorites'))['shops']),
       builder: (context, shops, reload) => AppPage(onRefresh: reload, gap: 10, children: [
-        if (shops.isEmpty) EmptyBox(i.t('Tap the heart on a shop to save it here.')),
-        for (var k = 0; k < shops.length; k++) ShopRow(shop: shops[k], index: k),
+        if (shops.isEmpty) EmptyBox(i.t('Tap the heart on a salon to save it here.')),
+        if (shops.isNotEmpty) ShopGrid(shops: shops),
       ]),
     );
   }

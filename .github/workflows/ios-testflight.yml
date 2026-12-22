@@ -48,7 +48,7 @@ jobs:
   testflight:
     needs: secrets
     if: needs.secrets.outputs.ready == 'true'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -60,6 +60,11 @@ jobs:
         working-directory: apps/flutter
     steps:
       - uses: actions/checkout@v4
+
+      # App Store Connect only takes builds from Xcode 26 or later (27 from April 2027).
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
       - uses: subosito/flutter-action@v2
         with:
