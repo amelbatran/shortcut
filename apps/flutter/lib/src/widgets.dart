@@ -296,17 +296,26 @@ class Field extends StatelessWidget {
 
 /// A scrolling page with optional pinned footer (the booking button, for example).
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, required this.children, this.footer, this.onRefresh, this.gap = 16});
+  const AppPage({super.key, required this.children, this.footer, this.onRefresh, this.gap = 16, this.hero});
   final List<Widget> children;
   final List<Widget>? footer;
   final Future<void> Function()? onRefresh;
   final double gap;
+
+  /// Shown first, edge to edge and up to the top of the screen.
+  final Widget? hero;
   @override
   Widget build(BuildContext context) {
-    Widget list = ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-      children: [for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]]],
-    );
+    final spaced = [for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]]];
+    Widget list = hero == null
+        ? ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 40), children: spaced)
+        : ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+            hero!,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced),
+            ),
+          ]);
     if (onRefresh != null) list = RefreshIndicator(onRefresh: onRefresh!, color: AppColors.accent, child: list);
     return Column(children: [
       Expanded(child: list),

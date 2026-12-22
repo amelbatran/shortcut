@@ -15,12 +15,13 @@ import 'shop_row.dart';
 
 const cairo = LatLng(30.0444, 31.2357);
 
-/// Light street map tiles (OpenStreetMap data, CARTO style). No key needed.
+/// Street map tiles from OpenStreetMap. No key needed; fine while testing. Before a
+/// wide launch, move to a tile provider with a plan (MapTiler, Stadia or Google),
+/// since OpenStreetMap's own servers are not meant for heavy app traffic.
 TileLayer mapTiles() => TileLayer(
-      urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      subdomains: const ['a', 'b', 'c', 'd'],
-      retinaMode: true,
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       userAgentPackageName: 'app.shortcut.flutter',
+      maxNativeZoom: 19,
     );
 
 /// The map data credit the tiles' licence asks for.
@@ -32,7 +33,7 @@ Widget mapCredit() => const Align(
           decoration: BoxDecoration(color: Color(0xCCFFFFFF), borderRadius: BorderRadius.all(Radius.circular(4))),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            child: Text('© OpenStreetMap · © CARTO', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 9, color: Color(0xFF444444))),
+            child: Text('© OpenStreetMap contributors', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 9, color: Color(0xFF444444))),
           ),
         ),
       ),
