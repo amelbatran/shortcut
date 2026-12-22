@@ -18,6 +18,8 @@ export interface Shop {
   name: string;
   slug: string;
   description: string;
+  logoImageId: string | null;
+  coverImageId: string | null;
   addressLine: string;
   city: string;
   postalCode: string;
@@ -41,6 +43,7 @@ export interface Shop {
 }
 
 export interface Service {
+  imageId: string | null;
   id: string;
   shopId: string;
   name: string;

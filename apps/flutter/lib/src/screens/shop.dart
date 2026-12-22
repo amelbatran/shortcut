@@ -43,12 +43,17 @@ class ShopScreen extends StatelessWidget {
             onRefresh: reload,
             footer: [AppButton(i.t('Book an appointment'), variant: ButtonVariant.primary, onPressed: book)],
             children: [
+              if (d.coverUrl != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AspectRatio(aspectRatio: 16 / 9, child: NetImage(d.coverUrl, fallback: const ColoredBox(color: AppColors.lineSoft))),
+                ),
               AppCard(
                 color: AppColors.accent,
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Tile(d.name, index: 1, size: 64),
+                    Tile(d.name, index: 1, size: 64, imageUrl: d.logoUrl),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -96,19 +101,7 @@ class ShopScreen extends StatelessWidget {
                   Muted('${d.addressLine}, ${d.city}', small: true),
                 ]),
               H2(i.t('Services')),
-              for (final s in d.services)
-                AppCard(
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink)),
-                        const SizedBox(height: 2),
-                        Muted('${i.duration(s.durationMin)} · ${i.price(s.priceCents, d.currency)}', small: true),
-                      ]),
-                    ),
-                    AppButton(i.t('Book'), small: true, variant: ButtonVariant.outline, onPressed: () => book({'serviceId': s.id})),
-                  ]),
-                ),
+              _ServiceGrid(services: d.services, currency: d.currency, onBook: (id) => book({'serviceId': id})),
               H2(i.t('Team')),
               SizedBox(
                 height: 168,
@@ -232,4 +225,81 @@ void _showReviews(BuildContext context, Storefront d) {
       ),
     ),
   );
+}
+
+/// Services as picture cards, three to a row on a phone held upright.
+class _ServiceGrid extends StatelessWidget {
+  const _ServiceGrid({required this.services, required this.currency, required this.onBook});
+  final List<Service> services;
+  final String currency;
+  final ValueChanged<String> onBook;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      const gap = 10.0;
+      final cols = (c.maxWidth / 125).floor().clamp(3, 6);
+      final rows = <Widget>[];
+      for (var r = 0; r < services.length; r += cols) {
+        rows.add(Padding(
+          padding: EdgeInsets.only(bottom: r + cols < services.length ? gap : 0),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var k = r; k < r + cols; k++) ...[
+                if (k > r) const SizedBox(width: gap),
+                Expanded(child: k < services.length ? _ServiceCard(s: services[k], index: k, currency: currency, onTap: () => onBook(services[k].id)) : const SizedBox()),
+              ],
+            ]),
+          ),
+        ));
+      }
+      return Column(children: rows);
+    });
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({required this.s, required this.index, required this.currency, required this.onTap});
+  final Service s;
+  final int index;
+  final String currency;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = context.i18n;
+    const bgs = [AppColors.lineSoft, AppColors.accentSoft, AppColors.okSoft];
+    return Semantics(
+      button: true,
+      label: '${s.name}, ${i.duration(s.durationMin)}, ${i.price(s.priceCents, currency)}. ${i.t('Book')}',
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AppColors.line)),
+        child: InkWell(
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: NetImage(
+                s.imageUrl,
+                fallback: ColoredBox(color: bgs[index % 3], child: const Center(child: Icon(Icons.content_cut, color: AppColors.muted, size: 26))),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.2, color: AppColors.ink)),
+                const SizedBox(height: 3),
+                Text(i.duration(s.durationMin), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                const SizedBox(height: 2),
+                Text(i.price(s.priceCents, currency), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentText)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 }

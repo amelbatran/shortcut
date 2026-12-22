@@ -240,6 +240,20 @@ export const dashboard: Dict = {
   'Shop settings saved.': 'إعدادات الصالون اتحفظت.',
   'Shop not found.': 'الصالون مش موجود.',
   'Pick a valid date and time.': 'اختار تاريخ ووقت صحيحين.',
+
+  // Photos
+  Photos: 'الصور',
+  'Profile picture': 'صورة البروفايل',
+  'Cover photo': 'صورة الغلاف',
+  Photo: 'صورة',
+  'Choose photo': 'اختار صورة',
+  'Change photo': 'غيّر الصورة',
+  'Remove photo': 'امسح الصورة',
+  'Uploading…': 'جاري الرفع…',
+  'Upload failed. Try again.': 'الرفع فشل. جرّب تاني.',
+  'Square works best, like your logo or shop sign.': 'الصورة المربعة أحسن، زي اللوجو أو يافطة الصالون.',
+  'A wide photo of your place. It shows at the top of your page and on your card.': 'صورة عريضة للمكان. بتظهر فوق في صفحتك وعلى الكارت بتاعك.',
+  'A photo of the result helps clients choose.': 'صورة للنتيجة بتساعد العملاء يختاروا.',
 };
 
 /** English plural forms for plural keys first used in this area (see tn()). */

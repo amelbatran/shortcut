@@ -39,7 +39,6 @@ export default async function ForShops() {
             <li>{t('Add your services, prices and hours, and invite your barbers.')}</li>
             <li>{t('Share your booking link:')} <span className="strong ltr">shortcut.app/b/your-shop</span></li>
           </ol>
-          <p className="small muted">{t('Free for your first 3 months, then a flat monthly fee. No commission on bookings. Clients pay at the shop.')}</p>
           <Link className="btn btn-dark" href="/for-shops/signup">{t('Get started')}</Link>
         </div>
       </div>

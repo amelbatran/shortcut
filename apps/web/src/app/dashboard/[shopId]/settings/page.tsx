@@ -7,6 +7,8 @@ import { loadDashboard } from '@/server/dashboard';
 import { config } from '@/server/config';
 import { saveSettingsAction } from '../actions';
 import { PayButton } from '@/components/PayButton';
+import { ImageUpload } from '@/components/ImageUpload';
+import { imageUrl } from '@/server/images';
 import { onlinePaymentsEnabled } from '@/server/payments/settings';
 import { shopPaymentSummary } from '@/server/payments/service';
 import { getCurrentUser } from '@/server/session';
@@ -33,6 +35,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
     overdue: t('Your monthly payment is overdue. Pay soon to keep your shop visible to clients.'),
     not_started: t('Your 3 free months start when we approve your shop.'),
   };
+  const uploadText = { choose: t('Choose photo'), change: t('Change photo'), remove: t('Remove photo'), uploading: t('Uploading…'), failed: t('Upload failed. Try again.') };
   return (
     <div className="stack" style={{ maxWidth: 760, ['--gap' as string]: '20px' }}>
       <h1>{t('Shop settings')}</h1>
@@ -77,6 +80,23 @@ export default async function Settings({ params, searchParams }: { params: Promi
           ) : null}
         </section>
       ) : null}
+      <section className="card stack" aria-labelledby="photos">
+        <h2 id="photos">{t('Photos')}</h2>
+        <ImageUpload
+          endpoint={`/api/v1/vendor/shops/${shopId}/images/logo`}
+          url={imageUrl(shop.logoImageId)}
+          shape="square"
+          label={t('Profile picture')}
+          text={{ ...uploadText, hint: t('Square works best, like your logo or shop sign.') }}
+        />
+        <ImageUpload
+          endpoint={`/api/v1/vendor/shops/${shopId}/images/cover`}
+          url={imageUrl(shop.coverImageId)}
+          shape="wide"
+          label={t('Cover photo')}
+          text={{ ...uploadText, hint: t('A wide photo of your place. It shows at the top of your page and on your card.') }}
+        />
+      </section>
       <section className="card">
         <ActionForm action={saveSettingsAction}>
           <input type="hidden" name="shopId" value={shopId} />

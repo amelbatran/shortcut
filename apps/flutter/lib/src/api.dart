@@ -5,6 +5,9 @@ import 'package:http/http.dart' as http;
 /// The Shortcut server. Pass --dart-define=API_URL=http://10.0.2.2:3000 to use a local one.
 const apiBase = String.fromEnvironment('API_URL', defaultValue: 'https://shortcut-zmcw8.ondigitalocean.app');
 
+/// Picture URLs come back as paths on the server; make them whole.
+String? absUrl(Object? u) => u is! String || u.isEmpty ? null : (u.startsWith('http') ? u : '$apiBase$u');
+
 class ApiError implements Exception {
   ApiError(this.message, this.status, [this.code]);
   final String message;
@@ -94,8 +97,11 @@ class ShopCard {
         distanceKm = (j['distanceKm'] as num?)?.toDouble(),
         latitude = (j['latitude'] as num?)?.toDouble(),
         longitude = (j['longitude'] as num?)?.toDouble(),
-        nextFreeAt = j['nextFreeAt'] as String?;
+        nextFreeAt = j['nextFreeAt'] as String?,
+        logoUrl = absUrl(j['logoUrl']),
+        coverUrl = absUrl(j['coverUrl']);
   final String id, name, slug, city, timezone, currency;
+  final String? logoUrl, coverUrl;
   final double? rating, distanceKm, latitude, longitude;
   final int reviewCount;
   final int? minPriceCents;
@@ -109,9 +115,11 @@ class Service {
         name = j['name'] as String,
         description = j['description'] as String? ?? '',
         durationMin = _int(j['durationMin']),
-        priceCents = _int(j['priceCents']);
+        priceCents = _int(j['priceCents']),
+        imageUrl = absUrl(j['imageUrl']);
   final String id, name, description;
   final int durationMin, priceCents;
+  final String? imageUrl;
 }
 
 class Barber {
@@ -157,6 +165,8 @@ class Storefront {
         city = (j['shop'] as Map)['city'] as String? ?? '',
         latitude = ((j['shop'] as Map)['latitude'] as num?)?.toDouble(),
         longitude = ((j['shop'] as Map)['longitude'] as num?)?.toDouble(),
+        logoUrl = absUrl((j['shop'] as Map)['logoUrl']),
+        coverUrl = absUrl((j['shop'] as Map)['coverUrl']),
         timezone = (j['shop'] as Map)['timezone'] as String? ?? 'Africa/Cairo',
         currency = (j['shop'] as Map)['currency'] as String? ?? 'EGP',
         policy = Policy(((j['shop'] as Map)['policy'] as Map).cast<String, dynamic>()),
@@ -170,6 +180,7 @@ class Storefront {
         isFavorite = j['isFavorite'] as bool? ?? false;
   final String shopId, name, slug, description, addressLine, city, timezone, currency;
   final double? latitude, longitude;
+  final String? logoUrl, coverUrl;
   final Policy policy;
   final List<Service> services;
   final List<Barber> barbers;

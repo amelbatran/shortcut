@@ -160,12 +160,24 @@ String initials(String name) {
 
 /// Shop initials on a brand colour: charcoal, orange or mint.
 class Tile extends StatelessWidget {
-  const Tile(this.name, {super.key, this.index = 0, this.size = 56});
+  const Tile(this.name, {super.key, this.index = 0, this.size = 56, this.imageUrl});
   final String name;
   final int index;
   final double size;
+  final String? imageUrl;
   @override
   Widget build(BuildContext context) {
+    final letters = _letters();
+    if (imageUrl != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(size / 4.5),
+        child: SizedBox.square(dimension: size, child: NetImage(imageUrl, fallback: letters)),
+      );
+    }
+    return letters;
+  }
+
+  Widget _letters() {
     const bgs = [AppColors.ink, AppColors.brand, AppColors.mint];
     return Container(
       width: size,
@@ -368,3 +380,21 @@ Future<bool> confirmDialog(BuildContext context, {required String title, String?
       ),
     ) ??
     false;
+
+/// A picture from the server that fills its box, with [fallback] while loading or if it fails.
+class NetImage extends StatelessWidget {
+  const NetImage(this.url, {super.key, required this.fallback});
+  final String? url;
+  final Widget fallback;
+  @override
+  Widget build(BuildContext context) {
+    if (url == null) return fallback;
+    return Image.network(
+      url!,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, sync) => sync || frame != null ? child : fallback,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
+}

@@ -29,7 +29,7 @@ class ShopRow extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         onTap: () => context.push('/shop/${shop.slug}'),
         child: Row(children: [
-          Tile(shop.name, index: index),
+          Tile(shop.name, index: index, imageUrl: shop.logoUrl),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -90,8 +90,20 @@ class ShopGridCard extends StatelessWidget {
               aspectRatio: 4 / 3,
               child: ColoredBox(
                 color: bg,
-                child: Stack(children: [
-                  Center(child: Text(initials(shop.name), style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 34, letterSpacing: 1))),
+                child: Stack(fit: StackFit.expand, children: [
+                  NetImage(shop.coverUrl ?? shop.logoUrl, fallback: Center(child: Text(initials(shop.name), style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 34, letterSpacing: 1)))),
+                  if (shop.coverUrl != null && shop.logoUrl != null)
+                    PositionedDirectional(
+                      bottom: 8,
+                      start: 8,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.surface, width: 2)),
+                        child: NetImage(shop.logoUrl, fallback: const ColoredBox(color: AppColors.surface)),
+                      ),
+                    ),
                   if (shop.rating != null)
                     PositionedDirectional(
                       top: 8,

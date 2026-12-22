@@ -3,6 +3,7 @@ import { loadBarberAvailability } from './availability';
 import { db, type Db } from './db';
 import { notFound } from './errors';
 import type { Barber, Service, Shop } from './types';
+import { imageUrl } from './images';
 
 export interface ShopCard {
   id: string;
@@ -19,14 +20,16 @@ export interface ShopCard {
   currency: string;
   distanceKm: number | null;
   nextFreeAt: string | null;
+  logoUrl: string | null;
+  coverUrl: string | null;
 }
 
 /** Approved shops for the marketplace, filtered and sorted by distance when a location is given. */
 export async function searchShops(input: Partial<SearchShopsInput> = {}, sql: Db = db()): Promise<ShopCard[]> {
   const terms = input.q ? searchTerms(input.q).map((w) => `%${w}%`) : null;
   const city = input.city ? input.city.toLowerCase() : null;
-  const rows = await sql<Omit<ShopCard, 'distanceKm' | 'nextFreeAt'>[]>`
-    SELECT s.id, s.name, s.slug, s.city, s.address_line, s.timezone, s.latitude, s.longitude, s.currency,
+  const rows = await sql<(Omit<ShopCard, 'distanceKm' | 'nextFreeAt' | 'logoUrl' | 'coverUrl'> & { logoImageId: string | null; coverImageId: string | null })[]>`
+    SELECT s.id, s.name, s.slug, s.city, s.address_line, s.timezone, s.latitude, s.longitude, s.currency, s.logo_image_id, s.cover_image_id,
       (SELECT round(avg(r.rating)::numeric, 1)::float FROM reviews r WHERE r.shop_id = s.id AND NOT r.hidden) AS rating,
       (SELECT count(*)::int FROM reviews r WHERE r.shop_id = s.id AND NOT r.hidden) AS review_count,
       (SELECT min(price_cents) FROM services sv WHERE sv.shop_id = s.id AND sv.active) AS min_price_cents
@@ -37,8 +40,10 @@ export async function searchShops(input: Partial<SearchShopsInput> = {}, sql: Db
       AND (${city}::text IS NULL OR lower(s.city) = ${city})
     ORDER BY s.name
     LIMIT 200`;
-  let cards: ShopCard[] = rows.map((r) => ({
+  let cards: ShopCard[] = rows.map(({ logoImageId, coverImageId, ...r }) => ({
     ...r,
+    logoUrl: imageUrl(logoImageId),
+    coverUrl: imageUrl(coverImageId),
     distanceKm:
       input.lat != null && input.lng != null && r.latitude != null && r.longitude != null
         ? distanceKm(input.lat, input.lng, r.latitude, r.longitude)
@@ -96,7 +101,7 @@ export type PublicShop = ReturnType<typeof publicShop>;
 
 export interface Storefront {
   shop: PublicShop;
-  services: Service[];
+  services: (Service & { imageUrl: string | null })[];
   barbers: (Omit<Barber, 'userId'> & { serviceIds: string[] })[];
   rating: number | null;
   reviewCount: number;
@@ -136,7 +141,7 @@ async function storefrontFor(shop: Shop, sql: Db): Promise<Storefront> {
   ]);
   return {
     shop: publicShop(shop),
-    services,
+    services: services.map((sv) => ({ ...sv, imageUrl: imageUrl(sv.imageId) })),
     barbers: barbers.map(({ userId: _u, ...b }) => ({ ...b, serviceIds: links.filter((l) => l.barberId === b.id).map((l) => l.serviceId) })),
     rating: summary[0]?.rating ?? null,
     reviewCount: summary[0]?.count ?? 0,
@@ -148,5 +153,5 @@ async function storefrontFor(shop: Shop, sql: Db): Promise<Storefront> {
 /** Public, client-safe view of a shop (no billing fields). */
 export function publicShop(shop: Shop) {
   const { plan: _plan, statusReason: _r, approvedBy: _a, trialEndsAt: _t, monthlyFeeCents: _f, paidThrough: _p, ...rest } = shop;
-  return { ...rest, policy: resolvePolicy(shop.policy) };
+  return { ...rest, policy: resolvePolicy(shop.policy), logoUrl: imageUrl(shop.logoImageId), coverUrl: imageUrl(shop.coverImageId) };
 }

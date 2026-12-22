@@ -6,6 +6,8 @@ import { loadDashboard } from '@/server/dashboard';
 import { listServices } from '@/server/vendor';
 import type { Service } from '@/server/types';
 import { removeServiceAction, saveServiceAction } from '../actions';
+import { ImageUpload } from '@/components/ImageUpload';
+import { imageUrl } from '@/server/images';
 
 export async function generateMetadata() {
   return { title: (await getI18n()).t('Services') };
@@ -42,6 +44,7 @@ export default async function Services({ params, searchParams }: { params: Promi
       {services.map((s) => (
         <details key={s.id} className="editor">
           <summary>
+            {s.imageId ? <img src={imageUrl(s.imageId)!} alt="" width={44} height={44} style={{ borderRadius: 10, objectFit: 'cover', flex: 'none' }} /> : null}
             <span className="stack grow" style={{ ['--gap' as string]: '2px' }}>
               <span className="strong">{s.name}</span>
               <span className="small muted">{duration(s.durationMin)}{s.bufferMin ? ` + ${t('{n} min clean-up', { n: s.bufferMin })}` : ''} · {price(s.priceCents, shop.currency)}</span>
@@ -50,6 +53,13 @@ export default async function Services({ params, searchParams }: { params: Promi
             <span className="small link">{t('Edit')}</span>
           </summary>
           <div className="body stack">
+            <ImageUpload
+              endpoint={`/api/v1/vendor/shops/${shopId}/services/${s.id}/image`}
+              url={imageUrl(s.imageId)}
+              shape="square"
+              label={t('Photo')}
+              text={{ choose: t('Choose photo'), change: t('Change photo'), remove: t('Remove photo'), uploading: t('Uploading…'), failed: t('Upload failed. Try again.'), hint: t('A photo of the result helps clients choose.') }}
+            />
             <ServiceForm shopId={shopId} s={s} currency={shop.currency} t={t} />
             <form action={removeServiceAction}>
               <input type="hidden" name="shopId" value={shopId} />
