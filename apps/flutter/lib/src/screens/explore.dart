@@ -169,11 +169,12 @@ class _ExploreState extends State<ExploreScreen> {
           ),
         ),
         // Floating "Map" button over the list.
-        PositionedDirectional(
+        Positioned(
           bottom: 16,
-          start: 0,
-          end: 0,
-          child: Center(
+          left: 16,
+          right: 16,
+          child: Align(
+            alignment: Alignment.centerRight,
             child: Material(
               color: AppColors.ink,
               shape: const StadiumBorder(),

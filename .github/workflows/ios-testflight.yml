@@ -19,7 +19,7 @@ on:
     inputs:
       api_url:
         description: Server the app talks to
-        default: https://www.shortcut-app.com
+        default: https://shortcut-zmcw8.ondigitalocean.app
 
 concurrency: ios-testflight
 
@@ -84,7 +84,7 @@ jobs:
         run: >
           flutter build ios --release --no-codesign
           --build-number=${{ github.run_number }}
-          --dart-define=API_URL=${{ inputs.api_url || 'https://www.shortcut-app.com' }}
+          --dart-define=API_URL=${{ inputs.api_url || 'https://shortcut-zmcw8.ondigitalocean.app' }}
 
       - name: Archive and sign
         working-directory: apps/flutter/ios

@@ -132,6 +132,7 @@ export const mobile: Dict = {
   Tomorrow: 'بكرة',
   'This weekend': 'الويك إند',
   Map: 'الخريطة',
+  Satellite: 'قمر صناعي',
   List: 'القائمة',
   'My location': 'موقعي',
   'Location is off. Turn it on in Settings to see shops near you.': 'الموقع مقفول. شغّله من الإعدادات علشان تشوف الصالونات القريبة منك.',

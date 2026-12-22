@@ -8,11 +8,14 @@ import type { Map as LMap, Marker } from 'leaflet';
 import type { ShopCard as Card } from '@/server/shops';
 import { useI18n } from '@/lib/i18n-client';
 import { ShopTile, whereLabel } from './ShopCard';
-import { ListIcon, LocateIcon } from './icons';
+import { LocateIcon, MapIcon, SatelliteIcon } from './icons';
 
 const CAIRO: [number, number] = [30.0444, 31.2357];
 export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+/** Satellite photos from Esri World Imagery. */
+export const SAT_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+export const SAT_CREDIT = 'Esri, Maxar, Earthstar Geographics';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const pinHtml = (label: string, selected = false) => `<span class="map-pin${selected ? ' on' : ''}"><b><i></i>${esc(label)}</b></span>`;
@@ -27,6 +30,15 @@ export function ShopMap({ shops, focus, listHref, locateHref }: { shops: Card[];
   const [selected, setSelected] = useState<Card | null>(() => shops.find((s) => s.slug === focus) ?? null);
   const [locating, setLocating] = useState<'idle' | 'busy' | 'denied'>('idle');
   const label = (s: Card) => (s.minPriceCents != null ? price(s.minPriceCents, s.currency) : s.name);
+  const tiles = useRef<import('leaflet').TileLayer | null>(null);
+  const [satellite, setSatellite] = useState(false);
+  useEffect(() => {
+    const layer = tiles.current;
+    if (!layer) return;
+    layer.options.attribution = satellite ? SAT_CREDIT : CREDIT;
+    layer.setUrl(satellite ? SAT_TILES : TILES);
+    map.current?.attributionControl.removeAttribution(satellite ? CREDIT : SAT_CREDIT).addAttribution(satellite ? SAT_CREDIT : CREDIT);
+  }, [satellite]);
   const placed = shops.filter((s) => s.latitude != null && s.longitude != null);
 
   useEffect(() => {
@@ -36,7 +48,7 @@ export function ShopMap({ shops, focus, listHref, locateHref }: { shops: Card[];
       const m = (map.current ??= L.map(box.current, { zoomControl: false, attributionControl: true }).setView(CAIRO, 12));
       m.attributionControl.setPrefix(false);
       if (!(m as unknown as { _tiles?: boolean })._tiles) {
-        L.tileLayer(TILES, { maxZoom: 19, attribution: CREDIT }).addTo(m);
+        tiles.current = L.tileLayer(TILES, { maxZoom: 19, attribution: CREDIT }).addTo(m);
         m.on('click', () => setSelected(null));
         (m as unknown as { _tiles?: boolean })._tiles = true;
       }
@@ -92,7 +104,10 @@ export function ShopMap({ shops, focus, listHref, locateHref }: { shops: Card[];
     <div className="map-stage">
       <div ref={box} className="map-canvas" role="region" aria-label={t('Map')} />
       <div className="map-bottom">
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="row" style={{ justifyContent: 'flex-end', ['--gap' as string]: '8px' }}>
+          <button type="button" className="icon-btn map-fab" onClick={() => setSatellite((v) => !v)} aria-pressed={satellite} aria-label={satellite ? t('Map') : t('Satellite')} title={satellite ? t('Map') : t('Satellite')}>
+            {satellite ? <MapIcon /> : <SatelliteIcon />}
+          </button>
           <button type="button" className="icon-btn map-fab" onClick={locate} aria-label={t('My location')} title={locating === 'denied' ? t('Location off') : t('My location')} disabled={locating === 'busy'}>
             <LocateIcon />
           </button>
@@ -106,9 +121,7 @@ export function ShopMap({ shops, focus, listHref, locateHref }: { shops: Card[];
               {selected.minPriceCents != null ? <span className="small strong">{t('from')} {price(selected.minPriceCents, selected.currency)}</span> : null}
             </span>
           </Link>
-        ) : (
-          <div className="center"><Link className="btn btn-dark btn-sm row" style={{ ['--gap' as string]: '6px', display: 'inline-flex' }} href={listHref}><ListIcon /> {t('List')}</Link></div>
-        )}
+        ) : null}
       </div>
     </div>
   );

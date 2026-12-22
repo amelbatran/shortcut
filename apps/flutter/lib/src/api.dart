@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// The Shortcut server. Pass --dart-define=API_URL=http://10.0.2.2:3000 to use a local one.
-const apiBase = String.fromEnvironment('API_URL', defaultValue: 'https://www.shortcut-app.com');
+const apiBase = String.fromEnvironment('API_URL', defaultValue: 'https://shortcut-zmcw8.ondigitalocean.app');
 
 /// Picture URLs come back as paths on the server; make them whole.
 String? absUrl(Object? u) => u is! String || u.isEmpty ? null : (u.startsWith('http') ? u : '$apiBase$u');

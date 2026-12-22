@@ -18,22 +18,29 @@ const cairo = LatLng(30.0444, 31.2357);
 /// Street map tiles from OpenStreetMap. No key needed; fine while testing. Before a
 /// wide launch, move to a tile provider with a plan (MapTiler, Stadia or Google),
 /// since OpenStreetMap's own servers are not meant for heavy app traffic.
-TileLayer mapTiles() => TileLayer(
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      userAgentPackageName: 'app.shortcut.flutter',
-      maxNativeZoom: 19,
-    );
+TileLayer mapTiles({bool satellite = false}) => satellite
+    // Satellite photos from Esri's World Imagery (no key needed at this scale).
+    ? TileLayer(
+        urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        userAgentPackageName: 'app.shortcut.flutter',
+        maxNativeZoom: 18,
+      )
+    : TileLayer(
+        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        userAgentPackageName: 'app.shortcut.flutter',
+        maxNativeZoom: 19,
+      );
 
 /// The map data credit the tiles' licence asks for.
-Widget mapCredit() => const Align(
+Widget mapCredit({bool satellite = false}) => Align(
       alignment: AlignmentDirectional.bottomStart,
       child: Padding(
-        padding: EdgeInsets.all(4),
+        padding: const EdgeInsets.all(4),
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Color(0xCCFFFFFF), borderRadius: BorderRadius.all(Radius.circular(4))),
+          decoration: const BoxDecoration(color: Color(0xCCFFFFFF), borderRadius: BorderRadius.all(Radius.circular(4))),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            child: Text('© OpenStreetMap contributors', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 9, color: Color(0xFF444444))),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            child: Text(satellite ? 'Esri, Maxar, Earthstar Geographics' : '© OpenStreetMap contributors', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 9, color: Color(0xFF444444))),
           ),
         ),
       ),
@@ -219,6 +226,7 @@ class _MapScreenState extends State<MapScreen> {
   late final _q = TextEditingController(text: widget.query);
   late String _query = widget.query, _day = widget.day;
   List<ShopCard> _shops = const [];
+  bool _satellite = false;
   ShopCard? _selected;
   LatLng? _me;
   bool _loading = true, _locating = false, _fitted = false;
@@ -334,7 +342,7 @@ class _MapScreenState extends State<MapScreen> {
             onTap: (_, _) => setState(() => _selected = null),
           ),
           children: [
-            mapTiles(),
+            mapTiles(satellite: _satellite),
             if (_me != null) MarkerLayer(markers: [Marker(point: _me!, width: 44, height: 44, child: const MeDot())]),
             MarkerLayer(markers: [
               for (final s in _shops.where((s) => s.id != sel?.id))
@@ -358,7 +366,7 @@ class _MapScreenState extends State<MapScreen> {
                   child: Semantics(selected: true, label: sel.name, child: ShopPin(label: _pinLabel(context, sel), selected: true)),
                 ),
             ]),
-            mapCredit(),
+            mapCredit(satellite: _satellite),
           ],
         ),
         // Search and filters, over the map.
@@ -407,6 +415,12 @@ class _MapScreenState extends State<MapScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const Spacer(),
+                  _RoundButton(
+                    icon: _satellite ? Icons.map_outlined : Icons.satellite_alt_outlined,
+                    label: _satellite ? i.t('Map') : i.t('Satellite'),
+                    onTap: () => setState(() => _satellite = !_satellite),
+                  ),
+                  const SizedBox(width: 8),
                   _RoundButton(icon: _locating ? Icons.more_horiz : Icons.my_location, label: i.t('My location'), onTap: _locating ? null : _locate),
                 ]),
                 const SizedBox(height: 10),
@@ -414,9 +428,7 @@ class _MapScreenState extends State<MapScreen> {
                   DecoratedBox(
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4))]),
                     child: ShopRow(shop: sel, index: _shops.indexOf(sel)),
-                  )
-                else
-                  Center(child: AppButton(i.t('List'), small: true, icon: Icons.view_list, onPressed: _close)),
+                  ),
               ]),
             ),
           ),

@@ -29,3 +29,4 @@ export const DirectionsIcon = ({ size, ...p }: P) => <svg {...base(size)} {...p}
 export const ExpandIcon = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>;
 export const ListIcon = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></svg>;
 export const ScissorsIcon = ({ size, ...p }: P) => <svg {...base(size)} {...p}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.1 8.1L20 20M8.1 15.9L20 4" /></svg>;
+export const SatelliteIcon = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M4.5 9.5l5-5 3 3-5 5zM11.5 16.5l5-5 3 3-5 5zM9.5 9.5l5 5" /><path d="M15 3.5a5.5 5.5 0 015.5 5.5M15 6.5a2.5 2.5 0 012.5 2.5" /></svg>;
