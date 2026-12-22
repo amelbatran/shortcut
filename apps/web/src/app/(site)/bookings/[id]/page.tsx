@@ -58,7 +58,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <h1>{awaiting ? t('Finish paying to book') : t(sp.moved ? 'Booking moved' : (HEADLINE[b.status] ?? ''))}</h1>
         <p className="muted small" style={{ maxWidth: 360, margin: '0 auto' }}>
           {awaiting && b.holdExpiresAt && t("We're holding this time for you until {time}.", { time: date.time(b.holdExpiresAt, zone) })}
-          {!awaiting && b.status === 'confirmed' && t("We'll text you a reminder 24 hours and 2 hours before.")}
+          {!awaiting && b.status === 'confirmed' && t("We'll remind you 24 hours and 2 hours before.")}
           {!awaiting && b.status === 'pending' && t("{shop} reviews new bookings. We'll text you when they accept.", { shop: b.shopName })}
           {b.status === 'cancelled' &&
             (b.cancelledBy === 'shop'

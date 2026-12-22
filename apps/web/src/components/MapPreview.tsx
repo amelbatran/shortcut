@@ -19,7 +19,7 @@ export function MapPreview({ lat, lng, name, slug }: { lat: number; lng: number;
     let gone = false;
     void import('leaflet').then((L) => {
       if (gone || !box.current) return;
-      map = L.map(box.current, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, attributionControl: true }).setView([lat, lng], 15);
+      map = L.map(box.current, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, attributionControl: true }).setView([lat, lng], 14);
       map.attributionControl.setPrefix(false);
       L.tileLayer(TILES, { maxZoom: 19, attribution: CREDIT }).addTo(map);
       L.marker([lat, lng], { icon: L.divIcon({ html: pinHtml(name, true), className: 'map-pin-wrap', iconSize: [0, 0] }), interactive: false }).addTo(map);

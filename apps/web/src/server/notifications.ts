@@ -107,7 +107,9 @@ export async function scheduleReminders(sql: Db, b: BookingView, now = new Date(
       r.type === 'reminder_24h'
         ? i18n.t('Reminder: {service} at {shop} tomorrow, {time}. Need to change it? {link}', v)
         : i18n.t('See you soon: {service} with {barber} at {time}, {address}.', v);
-    await queue(sql, { bookingId: b.id, userId: b.clientId, toPhone: b.clientPhone, type: r.type, body, scheduledFor: r.at });
+    // Reminders are always on. They go out as a push notification; the text is only for people without the app.
+    await queue(sql, { bookingId: b.id, userId: b.clientId, channel: 'push', type: r.type, body, scheduledFor: r.at });
+    await queue(sql, { bookingId: b.id, userId: b.clientId, toPhone: b.clientPhone, type: r.type, body, scheduledFor: r.at, noPushCopy: true });
   }
 }
 
@@ -120,14 +122,14 @@ export const queueNotification = (...args: Parameters<typeof queue>) => queue(..
 
 async function queue(
   sql: Db,
-  n: { bookingId: string | null; userId: string | null; toPhone?: string; channel?: 'sms' | 'push'; type: string; body: string; scheduledFor?: Date },
+  n: { bookingId: string | null; userId: string | null; toPhone?: string; channel?: 'sms' | 'push'; type: string; body: string; scheduledFor?: Date; noPushCopy?: boolean },
 ): Promise<void> {
   const channel = n.channel ?? 'sms';
   await sql`
     INSERT INTO notifications (booking_id, user_id, to_phone, channel, type, body, scheduled_for)
     VALUES (${n.bookingId}, ${n.userId}, ${n.toPhone ?? ''}, ${channel}, ${n.type}, ${n.body}, ${n.scheduledFor ?? new Date()})`;
   // Every text also goes out as a push to the person's devices, if they have the app.
-  if (channel === 'sms' && n.userId) {
+  if (channel === 'sms' && n.userId && !n.noPushCopy) {
     await sql`
       INSERT INTO notifications (booking_id, user_id, channel, type, body, scheduled_for)
       SELECT ${n.bookingId}, ${n.userId}, 'push', ${n.type}, ${n.body}, ${n.scheduledFor ?? new Date()}
@@ -157,8 +159,9 @@ export async function processDueNotifications(pool = db(), limit = 100): Promise
     let ok = true;
     let error = '';
     if (n.channel === 'sms') {
-      const [optedOut] = n.userId ? await pool<{ smsOptIn: boolean }[]>`SELECT sms_opt_in FROM users WHERE id = ${n.userId}` : [];
-      if (optedOut && !optedOut.smsOptIn && n.type.startsWith('reminder_')) {
+      // A reminder text is skipped when the person has the app: they get the notification instead.
+      const [hasApp] = n.userId && n.type.startsWith('reminder_') ? await pool`SELECT 1 FROM push_tokens WHERE user_id = ${n.userId} LIMIT 1` : [];
+      if (hasApp) {
         await pool`UPDATE notifications SET status = 'skipped' WHERE id = ${n.id}`;
         result.skipped++;
         continue;

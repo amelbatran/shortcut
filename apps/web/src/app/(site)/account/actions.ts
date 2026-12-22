@@ -15,7 +15,7 @@ export async function profileAction(_: ActionState, fd: FormData): Promise<Actio
     const email = str(fd, 'email');
     if (!name) throw new AppError('bad_request', 'Enter your name.');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError('bad_request', 'That email does not look right.');
-    await updateProfile(user.id, { name, email: email || null, smsOptIn: fd.get('smsOptIn') === 'on' });
+    await updateProfile(user.id, { name, email: email || null });
     revalidatePath('/', 'layout');
   });
 }

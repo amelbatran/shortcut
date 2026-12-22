@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'theme.dart';
 import 'screens/map.dart';
 import 'screens/book.dart';
 import 'screens/booking.dart';
@@ -19,10 +20,11 @@ GoRouter buildRouter() => GoRouter(
         ShellRoute(
           builder: (context, state, child) => _TabShell(location: state.uri.path, child: child),
           routes: [
-            GoRoute(path: '/', builder: (_, _) => const ExploreScreen()),
-            GoRoute(path: '/bookings', builder: (_, _) => const BookingsScreen()),
-            GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
-            GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+            // Tabs switch instantly, on a solid background, so two tabs never show at once.
+            GoRoute(path: '/', pageBuilder: (_, s) => _tab(s, const ExploreScreen())),
+            GoRoute(path: '/bookings', pageBuilder: (_, s) => _tab(s, const BookingsScreen())),
+            GoRoute(path: '/saved', pageBuilder: (_, s) => _tab(s, const SavedScreen())),
+            GoRoute(path: '/profile', pageBuilder: (_, s) => _tab(s, const ProfileScreen())),
           ],
         ),
         GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
@@ -44,6 +46,8 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/shop-mode/:shopId', builder: (_, s) => ShopModeScreen(shopId: s.pathParameters['shopId']!)),
       ],
     );
+
+Page<void> _tab(GoRouterState s, Widget child) => NoTransitionPage<void>(key: s.pageKey, child: ColoredBox(color: AppColors.ground, child: child));
 
 /// Turns an app link such as `shortcut://booking/ID?payment=paid` (the payment
 /// page sends people back with one) into a route.

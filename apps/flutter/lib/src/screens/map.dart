@@ -173,11 +173,11 @@ class MapThumbnail extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
-          height: 150,
+          height: 110,
           child: Stack(children: [
             IgnorePointer(
               child: FlutterMap(
-                options: MapOptions(initialCenter: at, initialZoom: 15, interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
+                options: MapOptions(initialCenter: at, initialZoom: 14, interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
                 children: [
                   mapTiles(),
                   MarkerLayer(markers: [Marker(point: at, width: ShopPin.width, height: ShopPin.height, alignment: Alignment.topCenter, child: ShopPin(label: label, selected: true))]),

@@ -28,8 +28,11 @@ class _ExploreState extends State<ExploreScreen> {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm != LocationPermission.always && perm != LocationPermission.whileInUse) return;
-      final p = await Geolocator.getLastKnownPosition() ??
-          await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)));
+      final p =
+          await Geolocator.getLastKnownPosition() ??
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)),
+          );
       if (!mounted) return;
       _me = p;
       await _load();
@@ -37,6 +40,7 @@ class _ExploreState extends State<ExploreScreen> {
       // No location: cards show the area instead of a distance.
     }
   }
+
   List<ShopCard>? _shops;
   Booking? _next;
   String? _error;
@@ -59,7 +63,13 @@ class _ExploreState extends State<ExploreScreen> {
         final upcoming = Booking.list((await app.api.get('/api/v1/bookings'))['upcoming']);
         next = upcoming.isEmpty ? null : upcoming.first;
       }
-      if (mounted) setState(() { _shops = shops; _next = next; _error = null; });
+      if (mounted) {
+        setState(() {
+          _shops = shops;
+          _next = next;
+          _error = null;
+        });
+      }
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -98,56 +108,99 @@ class _ExploreState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final i = context.i18n;
     final next = _next;
-    return SafeArea(
-      bottom: false,
-      child: AppPage(
-        onRefresh: _load,
-        children: [
-          const Align(alignment: AlignmentDirectional.centerStart, child: Wordmark(height: 22)),
-          if (next != null)
-            AppCard(
-              dark: true,
-              onTap: () => context.push('/booking/${next.id}'),
-              child: Row(children: [
-                DateTile(dow: i.dow(next.startsAt, next.shopTimezone), dom: i.dom(next.startsAt, next.shopTimezone)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${i.t('Your next booking')} · ${i.time(next.startsAt, next.shopTimezone)}', style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 12)),
-                    const SizedBox(height: 3),
-                    Text(i.t('{service} with {barber}', {'service': next.serviceName, 'barber': next.barberName}), style: const TextStyle(color: AppColors.onInk, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 3),
-                    Text(next.shopName, style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 13)),
-                  ]),
+    return Stack(
+      children: [
+        SafeArea(
+          bottom: false,
+          child: AppPage(
+            onRefresh: _load,
+            children: [
+              const Align(alignment: AlignmentDirectional.centerStart, child: Wordmark(height: 22)),
+              if (next != null)
+                AppCard(
+                  dark: true,
+                  onTap: () => context.push('/booking/${next.id}'),
+                  child: Row(
+                    children: [
+                      DateTile(dow: i.dow(next.startsAt, next.shopTimezone), dom: i.dom(next.startsAt, next.shopTimezone)),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${i.t('Your next booking')} · ${i.time(next.startsAt, next.shopTimezone)}', style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 12)),
+                            const SizedBox(height: 3),
+                            Text(
+                              i.t('{service} with {barber}', {'service': next.serviceName, 'barber': next.barberName}),
+                              style: const TextStyle(color: AppColors.onInk, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(next.shopName, style: const TextStyle(color: AppColors.mutedOnInk, fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ]),
+              TextField(
+                controller: _q,
+                textInputAction: TextInputAction.search,
+                onSubmitted: _search,
+                decoration: InputDecoration(
+                  hintText: i.t('Search salons or services'),
+                  prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                ),
+              ),
+              FilterChips(
+                query: _query,
+                day: _day,
+                onDay: _pickDay,
+                onQuery: (v) {
+                  _q.text = v;
+                  _search(v);
+                },
+              ),
+              H2(_query.isNotEmpty ? i.t('Salons for "{query}"', {'query': _query}) : i.t('Salons near you')),
+              if (_error != null) ErrorBox(_error!),
+              if (_shops == null && _error == null) const Loading(),
+              if (_shops != null && _shops!.isEmpty) EmptyBox(_day.isNotEmpty ? i.t('No salons have free times then. Try another day.') : i.t('No salons match that yet.')),
+              if (_shops != null) ShopGrid(shops: _shops!),
+            ],
+          ),
+        ),
+        // Floating "Map" button over the list.
+        PositionedDirectional(
+          bottom: 16,
+          start: 0,
+          end: 0,
+          child: Center(
+            child: Material(
+              color: AppColors.ink,
+              shape: const StadiumBorder(),
+              elevation: 6,
+              shadowColor: const Color(0x55000000),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: _openMap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.map_outlined, size: 18, color: AppColors.onInk),
+                      const SizedBox(width: 8),
+                      Text(
+                        i.t('Map'),
+                        style: const TextStyle(color: AppColors.onInk, fontWeight: FontWeight.w700, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          TextField(
-            controller: _q,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _search,
-            decoration: InputDecoration(hintText: i.t('Search salons or services'), prefixIcon: const Icon(Icons.search, color: AppColors.muted)),
           ),
-          FilterChips(
-            query: _query,
-            day: _day,
-            onDay: _pickDay,
-            onQuery: (v) {
-              _q.text = v;
-              _search(v);
-            },
-          ),
-          Row(children: [
-            Expanded(child: H2(_query.isNotEmpty ? i.t('Salons for "{query}"', {'query': _query}) : i.t('Salons near you'))),
-            AppButton(i.t('Map'), small: true, icon: Icons.map_outlined, variant: ButtonVariant.outline, onPressed: _openMap),
-          ]),
-          if (_error != null) ErrorBox(_error!),
-          if (_shops == null && _error == null) const Loading(),
-          if (_shops != null && _shops!.isEmpty) EmptyBox(_day.isNotEmpty ? i.t('No salons have free times then. Try another day.') : i.t('No salons match that yet.')),
-          if (_shops != null)
-            ShopGrid(shops: _shops!),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

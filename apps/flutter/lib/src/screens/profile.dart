@@ -14,7 +14,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileState extends State<ProfileScreen> {
   final _name = TextEditingController();
-  bool _sms = true;
   String? _msg, _error, _userId;
 
   @override
@@ -24,7 +23,6 @@ class _ProfileState extends State<ProfileScreen> {
     if (u != null && u.id != _userId) {
       _userId = u.id;
       _name.text = u.name;
-      _sms = u.smsOptIn;
     }
   }
 
@@ -52,7 +50,7 @@ class _ProfileState extends State<ProfileScreen> {
     Future<void> save() async {
       setState(() { _error = null; _msg = null; });
       try {
-        await app.api.call('/api/v1/me', method: 'PATCH', body: {'name': _name.text, 'smsOptIn': _sms});
+        await app.api.call('/api/v1/me', method: 'PATCH', body: {'name': _name.text});
         await app.refresh();
         setState(() => _msg = i.t('Saved.'));
       } catch (e) {
@@ -74,11 +72,6 @@ class _ProfileState extends State<ProfileScreen> {
             TextSpan(text: '${i.t('Phone')}: '),
             TextSpan(text: '\u2066${user.phone}\u2069'),
           ])),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(child: Text(i.t('Reminder texts before bookings'), style: const TextStyle(color: AppColors.ink))),
-            Switch(value: _sms, onChanged: (v) => setState(() => _sms = v)),
-          ]),
           if (_error != null) ...[const SizedBox(height: 8), ErrorBox(_error!)],
           if (_msg != null) ...[const SizedBox(height: 8), Muted(_msg!, small: true)],
           const SizedBox(height: 12),

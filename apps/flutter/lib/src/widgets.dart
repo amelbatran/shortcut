@@ -360,13 +360,19 @@ class LoaderState<T> extends State<Loader<T>> {
   @override
   Widget build(BuildContext context) {
     if (_data != null) return widget.builder(context, _data as T, reload);
+    // A solid background, so a page sliding in while it loads never shows the one under it.
     if (_error != null) {
-      return AppPage(children: [ErrorBox(_error!), AppButton(context.t('Try again'), variant: ButtonVariant.outline, onPressed: () {
-        setState(() => _error = null);
-        reload();
-      })]);
+      return ColoredBox(
+        color: AppColors.ground,
+        child: SafeArea(
+          child: AppPage(children: [ErrorBox(_error!), AppButton(context.t('Try again'), variant: ButtonVariant.outline, onPressed: () {
+            setState(() => _error = null);
+            reload();
+          })]),
+        ),
+      );
     }
-    return const Loading();
+    return const ColoredBox(color: AppColors.ground, child: SizedBox.expand(child: Loading()));
   }
 }
 

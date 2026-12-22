@@ -34,7 +34,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
         </Link>
       ) : null}
 
-      <h1>{t('Book your next visit')}</h1>
+      <h1 className="sr-only">{t('Explore')}</h1>
       <form className="search" role="search" action="/">
         <SearchIcon size={18} />
         <label className="sr-only" htmlFor="q">{t('Search salons or services')}</label>
@@ -57,10 +57,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
         </div>
       </div>
 
-      <div className="row between">
-        <h2>{q ? t('Salons for "{query}"', { query: q }) : t('Salons near you')}</h2>
-        <Link className="btn btn-ghost btn-sm row" style={{ ['--gap' as string]: '6px' }} href={exploreHref('/map', sp, {})}><MapIcon /> {t('Map')}</Link>
-      </div>
+      <h2>{q ? t('Salons for "{query}"', { query: q }) : t('Salons near you')}</h2>
       {shops.length ? (
         <>
           <span className="small muted" style={{ marginTop: -10 }}>{tn('{n} found', shops.length)}</span>
@@ -73,6 +70,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
           {day ? t('No salons have free times then. Try another day.') : t('No salons match that yet.')} <Link className="link" href="/">{t('Show all')}</Link>
         </div>
       )}
+      <Link className="map-float" href={exploreHref('/map', sp, {})}><MapIcon size={18} /> {t('Map')}</Link>
       <p className="small muted center" style={{ marginTop: 24 }}>
         {t('Own a barbershop or salon?')} <Link className="link" href="/for-shops">{t('List it on Shortcut')}</Link>
       </p>

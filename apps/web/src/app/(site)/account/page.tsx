@@ -25,7 +25,6 @@ export default async function Account() {
           <label className="field"><span>{t('Name')}</span><input className="input" name="name" defaultValue={user.name} required maxLength={80} /></label>
           <label className="field"><span>{t('Email')} <span className="muted">{t('(optional)')}</span></span><input className="input" type="email" name="email" defaultValue={user.email ?? ''} dir="ltr" /></label>
           <p className="small muted">{t('Phone')}: <span className="ltr">{user.phone}</span></p>
-          <label className="check"><input type="checkbox" name="smsOptIn" defaultChecked={user.smsOptIn} />{t('Send me reminder texts before my bookings')}</label>
           <div><Submit>{t('Save')}</Submit></div>
         </ActionForm>
       </div>
