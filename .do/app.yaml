@@ -10,7 +10,7 @@ region: fra # Frankfurt: the closest App Platform region to Cairo
 domains:
   - domain: www.shortcut-app.com
     type: PRIMARY
-    zone: shortcut-app.com
+    # No zone here: www is a CNAME record in the shortcut-app.com zone (DigitalOcean got stuck managing it).
   - domain: shortcut-app.com
     type: ALIAS
     zone: shortcut-app.com
