@@ -1,5 +1,7 @@
 # Builds the Flutter app for iOS on a GitHub Mac and uploads it to TestFlight.
-# Run it from the Actions tab ("iOS to TestFlight" → Run workflow).
+# It runs on pushes to the working branch that touch the Flutter app, and by hand
+# from the Actions tab ("iOS to TestFlight" → Run workflow). Until the secrets
+# below are set it skips itself.
 #
 # Repository secrets it needs (Settings → Secrets and variables → Actions):
 #   APP_STORE_CONNECT_ISSUER_ID    Users and Access → Integrations → App Store Connect API
@@ -10,6 +12,9 @@
 name: iOS to TestFlight
 
 on:
+  push:
+    branches: [claude/amazing-allen-a3s3g5]
+    paths: [apps/flutter/**, .github/workflows/ios-testflight.yml]
   workflow_dispatch:
     inputs:
       api_url:
@@ -19,7 +24,30 @@ on:
 concurrency: ios-testflight
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=""
+          for v in ISSUER_ID KEY_ID PRIVATE_KEY TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then
+            echo "::notice::Skipping the iOS build: repository secrets missing for:$missing."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
   testflight:
+    needs: secrets
+    if: needs.secrets.outputs.ready == 'true'
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -31,16 +59,6 @@ jobs:
       run:
         working-directory: apps/flutter
     steps:
-      - name: Check the secrets are set
-        working-directory: .
-        run: |
-          missing=""
-          for v in ISSUER_ID KEY_ID PRIVATE_KEY TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets for:$missing. See the comment at the top of this workflow."
-            exit 1
-          fi
-
       - uses: actions/checkout@v4
 
       - uses: subosito/flutter-action@v2
@@ -61,7 +79,7 @@ jobs:
         run: >
           flutter build ios --release --no-codesign
           --build-number=${{ github.run_number }}
-          --dart-define=API_URL=${{ inputs.api_url }}
+          --dart-define=API_URL=${{ inputs.api_url || 'https://shortcut-zmcw8.ondigitalocean.app' }}
 
       - name: Archive and sign
         working-directory: apps/flutter/ios
