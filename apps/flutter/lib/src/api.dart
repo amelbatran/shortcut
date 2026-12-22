@@ -89,6 +89,7 @@ class ShopCard {
         name = j['name'] as String,
         slug = j['slug'] as String,
         city = j['city'] as String? ?? '',
+        addressLine = j['addressLine'] as String? ?? '',
         timezone = j['timezone'] as String? ?? 'Africa/Cairo',
         rating = (j['rating'] as num?)?.toDouble(),
         reviewCount = _int(j['reviewCount']),
@@ -100,8 +101,17 @@ class ShopCard {
         nextFreeAt = j['nextFreeAt'] as String?,
         logoUrl = absUrl(j['logoUrl']),
         coverUrl = absUrl(j['coverUrl']);
-  final String id, name, slug, city, timezone, currency;
+  final String id, name, slug, city, addressLine, timezone, currency;
   final String? logoUrl, coverUrl;
+
+  /// The salon's area and how far away it is: "Maadi - 2.4 km". Just the area when we don't know where you are.
+  String whereLabel(bool arabic) {
+    final parts = addressLine.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final area = parts.length > 1 ? parts.last : city;
+    final km = distanceKm;
+    if (km == null) return area;
+    return '$area - ${km.toStringAsFixed(km < 10 ? 1 : 0)} ${arabic ? 'كم' : 'km'}';
+  }
   final double? rating, distanceKm, latitude, longitude;
   final int reviewCount;
   final int? minPriceCents;

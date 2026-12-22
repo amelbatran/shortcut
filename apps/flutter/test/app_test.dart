@@ -51,7 +51,7 @@ void main() {
 
   testWidgets('opens in Arabic, right to left, and lists shops', (tester) async {
     final (_, seen) = await start(tester);
-    expect(find.text('احجز زيارتك الجاية'), findsOneWidget);
+    expect(find.text('ابحث عن صالون أو خدمة'), findsOneWidget);
     expect(find.text('Zamalek Barber House'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('Zamalek Barber House'))), TextDirection.rtl);
     expect(seen.first.headers['Accept-Language'], 'ar');

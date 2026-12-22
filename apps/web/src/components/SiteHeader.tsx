@@ -19,7 +19,7 @@ export async function SiteHeader() {
           <nav className="nav" aria-label={t('Main')}>
             <NavLink href="/" exact className="hide-sm">{t('Explore')}</NavLink>
             <NavLink href="/bookings" className="hide-sm">{t('My bookings')}</NavLink>
-            {isStaff ? <NavLink href="/dashboard">{t('Dashboard')}</NavLink> : <NavLink href="/for-shops" className="hide-sm">{t('For shops')}</NavLink>}
+            {isStaff ? <NavLink href="/dashboard">{t('Dashboard')}</NavLink> : <NavLink href="/for-shops" className="hide-sm">{t('For salons')}</NavLink>}
             {user?.isPlatformAdmin ? <NavLink href="/admin" className="hide-sm">{t('Admin')}</NavLink> : null}
             {user ? <NavLink href="/account" className="hide-sm">{user.name.split(' ')[0] || t('Account')}</NavLink> : <Link className="btn btn-sm btn-dark" href="/login">{t('Sign in')}</Link>}
             <LangSwitch />

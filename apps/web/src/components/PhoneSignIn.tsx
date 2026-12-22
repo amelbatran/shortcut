@@ -47,7 +47,7 @@ export function PhoneSignIn({ onDone, askName = true, title }: { onDone: () => v
       </label>
       {askName ? (
         <label className="field">
-          <span>{t('Your name')} <span className="muted">{t('(so the barber knows who to expect)')}</span></span>
+          <span>{t('Your name')} <span className="muted">{t('(so the salon knows who to expect)')}</span></span>
           <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('First and last name')} />
         </label>
       ) : null}

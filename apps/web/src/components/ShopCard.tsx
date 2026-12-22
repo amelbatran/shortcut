@@ -4,44 +4,42 @@ import Link from 'next/link';
 import { initials } from '@shortcut/core';
 import type { ShopCard as Card } from '@/server/shops';
 import { useI18n } from '@/lib/i18n-client';
-import { StarIcon } from './icons';
 
-export function ShopTile({ name, index = 0, large }: { name: string; index?: number; large?: boolean }) {
+export function ShopTile({ name, index = 0, large, imageUrl }: { name: string; index?: number; large?: boolean; imageUrl?: string | null }) {
+  if (imageUrl) return <img className={`tile ${large ? 'tile-lg' : ''}`} src={imageUrl} alt="" />;
   return <div className={`tile ${large ? 'tile-lg' : ''} t${index % 3}`} aria-hidden>{initials(name)}</div>;
 }
 
+/** The salon's area and how far away it is: "Maadi - 2.4 km". Just the area when we don't know where you are. */
+export function whereLabel(shop: Pick<Card, 'addressLine' | 'city' | 'distanceKm'>, t: (k: string, v?: Record<string, string | number>) => string) {
+  const parts = shop.addressLine.split(',').map((p) => p.trim()).filter(Boolean);
+  const area = parts.length > 1 ? parts[parts.length - 1]! : shop.city;
+  const km = shop.distanceKm;
+  return km == null ? area : `${area} - ${t('{d} km', { d: km < 10 ? km.toFixed(1) : Math.round(km) })}`;
+}
+
+/** A salon as a card in a grid: cover on top, details below. */
 export function ShopCard({ shop, index }: { shop: Card; index: number }) {
   const { t, date, price } = useI18n();
   const next = shop.nextFreeAt;
   const isToday = next && date.day(next, shop.timezone) === date.day(new Date(), shop.timezone);
-  const km = shop.distanceKm;
+  const where = whereLabel(shop, t);
+  const cover = shop.coverUrl ?? shop.logoUrl;
   return (
-    <Link href={`/s/${shop.slug}`} className="shop-card">
-      <ShopTile name={shop.name} index={index} />
-      <div className="stack grow" style={{ ['--gap' as string]: '3px' }}>
-        <span className="strong" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shop.name}</span>
-        <span className="row small muted" style={{ ['--gap' as string]: '6px' }}>
-          {shop.rating ? (
-            <>
-              <StarIcon /> <span className="strong" style={{ color: 'var(--ink)' }}>{shop.rating.toFixed(1)}</span> ({shop.reviewCount})
-            </>
-          ) : (
-            <span>{t('New')}</span>
-          )}
-          <span>· {km != null ? t('{d} km', { d: km < 10 ? km.toFixed(1) : Math.round(km) }) : shop.city}</span>
-        </span>
-        <span className="small ok-text">
-          {next
-            ? t('Next free: {day} {time}', { day: isToday ? t('Today') : date.day(next, shop.timezone), time: date.time(next, shop.timezone) })
-            : t('No free times this week')}
-        </span>
+    <Link href={`/s/${shop.slug}`} className="shop-tile">
+      <div className={`shop-tile-cover t${index % 3}`}>
+        {cover ? <img src={cover} alt="" loading="lazy" /> : <span aria-hidden>{initials(shop.name)}</span>}
+        {shop.rating ? <span className="shop-tile-rating">★ {shop.rating.toFixed(1)}</span> : null}
+        {shop.coverUrl && shop.logoUrl ? <img className="shop-tile-logo" src={shop.logoUrl} alt="" loading="lazy" /> : null}
       </div>
-      {shop.minPriceCents != null ? (
-        <span className="small muted" style={{ textAlign: 'end' }}>
-          {t('from')}<br />
-          <span className="strong" style={{ fontSize: 16, color: 'var(--ink)' }}>{price(shop.minPriceCents, shop.currency)}</span>
+      <div className="shop-tile-body">
+        <span className="strong shop-tile-name">{shop.name}</span>
+        <span className="small muted">{shop.rating ? where : `${t('New')} · ${where}`}</span>
+        <span className="small ok-text strong">
+          {next ? `${isToday ? t('Today') : date.day(next, shop.timezone)} ${date.time(next, shop.timezone)}` : t('No free times this week')}
         </span>
-      ) : null}
+        {shop.minPriceCents != null ? <span className="small strong">{t('from')} {price(shop.minPriceCents, shop.currency)}</span> : null}
+      </div>
     </Link>
   );
 }

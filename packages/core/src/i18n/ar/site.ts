@@ -215,6 +215,21 @@ export const site: Dict = {
   // Privacy policy
   'Privacy policy': 'سياسة الخصوصية',
   'Last updated': 'آخر تحديث',
+
+  // Salons, not only barbershops
+  'Show all': 'اعرض الكل',
+  'Own a barbershop or salon?': 'عندك صالون حلاقة أو كوافير؟',
+  'Back to salons': 'رجوع للصالونات',
+  'Save salon': 'احفظ الصالون',
+  'Explore salons': 'تصفح الصالونات',
+  'Saved salons': 'الصالونات المحفوظة',
+  'Try another time or another stylist.': 'جرّب معاد تاني أو كوافير تاني.',
+  'This salon has not added services yet.': 'الصالون ده لسه مضافش خدمات.',
+  'Find a salon': 'دوّر على صالون',
+  'For salons': 'لأصحاب الصالونات',
+  'Shortcut for salons': 'شورتكت للصالونات',
+  'Own or work at a barbershop or salon?': 'عندك صالون حلاقة أو كوافير، أو بتشتغل في واحد؟',
+  'waiting for the salon': 'في انتظار الصالون',
 };
 
 /** English plural forms for plural keys first used in this area (see tn()). */

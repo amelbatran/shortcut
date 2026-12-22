@@ -7,7 +7,7 @@ import { favoriteShopIds } from '@/server/social';
 import { getI18n } from '@/lib/i18n';
 
 export async function generateMetadata() {
-  return { title: (await getI18n()).t('Saved shops') };
+  return { title: (await getI18n()).t('Saved salons') };
 }
 
 export default async function Saved() {
@@ -17,8 +17,8 @@ export default async function Saved() {
   const shops = ids.length ? (await searchShops({ limit: 50 })).filter((s) => ids.includes(s.id)) : [];
   return (
     <div className="container narrow page stack">
-      <h1>{t('Saved shops')}</h1>
-      {shops.length ? shops.map((s, i) => <ShopCard key={s.id} shop={s} index={i} />) : <div className="empty">{t('Tap the heart on a shop to save it here.')} <Link className="link" href="/">{t('Explore shops')}</Link></div>}
+      <h1>{t('Saved salons')}</h1>
+      {shops.length ? <div className="shop-grid">{shops.map((s, i) => <ShopCard key={s.id} shop={s} index={i} />)}</div> : <div className="empty">{t('Tap the heart on a salon to save it here.')} <Link className="link" href="/">{t('Explore salons')}</Link></div>}
     </div>
   );
 }

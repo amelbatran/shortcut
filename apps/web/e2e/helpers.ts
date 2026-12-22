@@ -24,9 +24,13 @@ export async function signIn(page: Page, phone: string, name?: string) {
   await page.locator('input[autocomplete=one-time-code]').press('Enter');
 }
 
+const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
 /** Collects browser errors so a test can assert the page ran cleanly. */
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
+  // Map tiles come from OpenStreetMap; tests answer them locally with a blank tile.
+  void page.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());

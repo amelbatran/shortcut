@@ -3,7 +3,7 @@ import { CalendarIcon, ClockIcon, UserIcon } from '@/components/icons';
 import { getI18n } from '@/lib/i18n';
 
 export async function generateMetadata() {
-  return { title: (await getI18n()).t('Shortcut for barbershops') };
+  return { title: (await getI18n()).t('Shortcut for salons') };
 }
 
 const POINTS = [

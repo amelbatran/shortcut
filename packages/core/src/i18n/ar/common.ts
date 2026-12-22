@@ -31,6 +31,7 @@ export const common: Dict = {
   'Mobile number': 'رقم الموبايل',
   'Your name': 'اسمك',
   '(so the barber knows who to expect)': '(عشان الحلاق يعرف مين جاي)',
+  '(so the salon knows who to expect)': '(عشان الصالون يعرف مين جاي)',
   'First and last name': 'الاسم الأول والأخير',
   'Sending…': 'جاري الإرسال…',
   'Text me a code': 'ابعتلي كود',

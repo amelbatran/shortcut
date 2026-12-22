@@ -15,7 +15,7 @@ class ShopRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final i = context.i18n;
     final next = shop.nextFreeAt;
-    final where = shop.distanceKm != null ? '${shop.distanceKm!.toStringAsFixed(shop.distanceKm! < 10 ? 1 : 0)} ${i.isAr ? 'كم' : 'km'}' : shop.city;
+    final where = shop.whereLabel(i.isAr);
     String nextText() {
       if (next == null) return i.t('No free times this week');
       final at = i.at(next, shop.timezone), today = i.today(shop.timezone);
@@ -65,7 +65,7 @@ class ShopGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final i = context.i18n;
     final next = shop.nextFreeAt;
-    final where = shop.distanceKm != null ? '${shop.distanceKm!.toStringAsFixed(shop.distanceKm! < 10 ? 1 : 0)} ${i.isAr ? 'كم' : 'km'}' : shop.city;
+    final where = shop.whereLabel(i.isAr);
     String nextText() {
       if (next == null) return i.t('No free times this week');
       final at = i.at(next, shop.timezone), today = i.today(shop.timezone);

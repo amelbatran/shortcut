@@ -43,7 +43,7 @@ export default async function Account() {
             <span><span className="strong">{m.shopName}</span> <span className="muted small">· {t(m.role)}</span></span>
             <span className={`badge badge-${m.shopStatus}`}>{t(m.shopStatus)}</span>
           </Link>
-        )) : <p className="muted">{t('Own or work at a barbershop?')} <Link className="link" href="/for-shops">{t('Add it to Shortcut')}</Link></p>}
+        )) : <p className="muted">{t('Own or work at a barbershop or salon?')} <Link className="link" href="/for-shops">{t('Add it to Shortcut')}</Link></p>}
         {user.isPlatformAdmin ? <Link className="link" href="/admin">{t('Platform admin')}</Link> : null}
       </div>
       <form action={signOutAction}><button className="btn btn-ghost btn-block">{t('Sign out')}</button></form>

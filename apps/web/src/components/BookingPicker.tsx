@@ -120,10 +120,10 @@ export function BookingPicker(p: Props) {
     payMode === 'full'
       ? t('Pay online to book')
       : payMode === 'deposit' && service
-        ? t('Pay {amount} now to hold your time, the rest at the shop', { amount: price(payNowCents, p.shop.currency) })
+        ? t('Pay {amount} now to hold your time, the rest at the salon', { amount: price(payNowCents, p.shop.currency) })
         : payMode === 'optional'
           ? null
-          : t('Pay at the shop');
+          : t('Pay at the salon');
 
   const pickedLabel = picked ? `${fdate.day(picked, zone)} · ${fdate.time(picked, zone)}` : null;
   const barberLabel = barberId === ANY ? t('Any available') : p.barbers.find((b) => b.id === barberId)?.displayName;
@@ -159,8 +159,8 @@ export function BookingPicker(p: Props) {
       ) : null}
 
       <section className="stack" style={{ ['--gap' as string]: '10px' }}>
-        <h2 className="eyebrow">{t('Barber')}</h2>
-        <div className="chips" role="group" aria-label={t('Barber')}>
+        <h2 className="eyebrow">{t('Stylist')}</h2>
+        <div className="chips" role="group" aria-label={t('Stylist')}>
           <button type="button" className="chip" aria-pressed={barberId === ANY} onClick={() => setBarberId(ANY)}>{t('Any available')}</button>
           {barbersForService.map((b) => (
             <button key={b.id} type="button" className="chip" aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)}>{b.displayName}</button>
@@ -214,7 +214,7 @@ export function BookingPicker(p: Props) {
 
       {!p.rescheduleId ? (
         <label className="field">
-          <span>{t('Notes for the barber')} <span className="muted">{t('(optional)')}</span></span>
+          <span>{t('Notes for your stylist')} <span className="muted">{t('(optional)')}</span></span>
           <textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('E.g. number 2 on the sides, keep the length on top')} />
         </label>
       ) : null}
@@ -248,7 +248,7 @@ export function BookingPicker(p: Props) {
           ) : null}
           <span className="tiny muted center">
             {p.shop.cancelWindowHours > 0 ? t('Free cancellation up to {n} hours before', { n: p.shop.cancelWindowHours }) : t('Free cancellation any time')}
-            {payNote ? ` · ${payNote}` : payOnline ? '' : ` · ${t('Pay at the shop')}`}
+            {payNote ? ` · ${payNote}` : payOnline ? '' : ` · ${t('Pay at the salon')}`}
           </span>
         </div>
       </div>

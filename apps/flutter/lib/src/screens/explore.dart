@@ -1,3 +1,4 @@
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,24 @@ class _ExploreState extends State<ExploreScreen> {
   final _q = TextEditingController();
   String _query = '';
   String _day = '';
+  Position? _me;
+
+  /// Asks where the person is (once), so cards show how far each salon is. Quietly does nothing if they say no.
+  Future<void> _findMe() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm != LocationPermission.always && perm != LocationPermission.whileInUse) return;
+      final p = await Geolocator.getLastKnownPosition() ??
+          await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)));
+      if (!mounted) return;
+      _me = p;
+      await _load();
+    } catch (_) {
+      // No location: cards show the area instead of a distance.
+    }
+  }
   List<ShopCard>? _shops;
   Booking? _next;
   String? _error;
@@ -25,13 +44,16 @@ class _ExploreState extends State<ExploreScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_shops == null && _error == null) _load();
+    if (_shops == null && _error == null) {
+      _load();
+      _findMe();
+    }
   }
 
   Future<void> _load() async {
     final app = AppScope.read(context);
     try {
-      final shops = ShopCard.list((await app.api.get(shopsPath(query: _query, day: _day)))['shops']);
+      final shops = ShopCard.list((await app.api.get(shopsPath(query: _query, day: _day, lat: _me?.latitude, lng: _me?.longitude)))['shops']);
       Booking? next;
       if (app.user != null) {
         final upcoming = Booking.list((await app.api.get('/api/v1/bookings'))['upcoming']);
@@ -100,7 +122,6 @@ class _ExploreState extends State<ExploreScreen> {
                 ),
               ]),
             ),
-          H1(i.t('Book your next visit')),
           TextField(
             controller: _q,
             textInputAction: TextInputAction.search,

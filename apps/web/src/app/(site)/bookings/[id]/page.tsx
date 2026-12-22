@@ -66,7 +66,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 ? t('The shop cancelled this booking. Reason: {reason}', { reason: b.statusReason })
                 : t('The shop cancelled this booking.')
               : t('You cancelled this booking.'))}
-          {b.status === 'declined' && t('Try another time or another barber.')}
+          {b.status === 'declined' && t('Try another time or another stylist.')}
         </p>
       </div>
 
@@ -85,17 +85,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </div>
         <dl className="dl" style={{ padding: '4px 16px' }}>
           <dt>{t('Service')}</dt><dd>{b.serviceName} · {duration(b.durationMin)}</dd>
-          <dt>{t('Barber')}</dt><dd>{b.barberName}</dd>
+          <dt>{t('Stylist')}</dt><dd>{b.barberName}</dd>
           <dt>{t('Shop')}</dt><dd><Link className="link" href={`/s/${b.shopSlug}`}>{b.shopName}</Link><br /><span className="muted" style={{ fontWeight: 400 }}>{b.shopAddress}</span></dd>
           <dt>{t('Pay')}</dt>
           <dd data-testid="pay-summary">
             {b.paidCents >= b.priceCents && b.paidCents > 0
               ? t('Paid online: {paid}', { paid: price(b.paidCents, b.currency) })
               : b.paidCents > 0
-                ? t('{paid} paid online · {due} at the shop', { paid: price(b.paidCents, b.currency), due: price(due, b.currency) })
+                ? t('{paid} paid online · {due} at the salon', { paid: price(b.paidCents, b.currency), due: price(due, b.currency) })
                 : awaiting
-                  ? t('{now} now · {due} at the shop', { now: price(holdAmount, b.currency), due: price(Math.max(0, b.priceCents - holdAmount), b.currency) })
-                  : t('{price} at the shop', { price: price(b.priceCents, b.currency) })}
+                  ? t('{now} now · {due} at the salon', { now: price(holdAmount, b.currency), due: price(Math.max(0, b.priceCents - holdAmount), b.currency) })
+                  : t('{price} at the salon', { price: price(b.priceCents, b.currency) })}
             {refunded > 0 ? <><br /><span className="muted" style={{ fontWeight: 400 }}>{t('{amount} refunded to you', { amount: price(refunded, b.currency) })}</span></> : null}
           </dd>
           {b.notes ? <><dt>{t('Notes')}</dt><dd>{b.notes}</dd></> : null}

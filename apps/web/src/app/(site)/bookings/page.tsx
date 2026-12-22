@@ -38,7 +38,7 @@ export default async function MyBookings() {
       <h1>{t('My bookings')}</h1>
       <section className="stack" style={{ ['--gap' as string]: '10px' }}>
         <h2>{t('Upcoming')}</h2>
-        {upcoming.length ? upcoming.map((b) => <Row key={b.id} b={b} i18n={i18n} />) : <div className="empty">{t('Nothing booked.')} <Link className="link" href="/">{t('Find a shop')}</Link></div>}
+        {upcoming.length ? upcoming.map((b) => <Row key={b.id} b={b} i18n={i18n} />) : <div className="empty">{t('Nothing booked.')} <Link className="link" href="/">{t('Find a salon')}</Link></div>}
       </section>
       {past.length ? (
         <section className="stack" style={{ ['--gap' as string]: '10px' }}>
