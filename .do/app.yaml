@@ -5,6 +5,10 @@
 name: shortcut
 region: fra # Frankfurt: the closest App Platform region to Cairo
 
+domains:
+  - domain: www.shortcut-app.com # GoDaddy: CNAME www → the app's ondigitalocean.app address; the bare domain forwards to www
+    type: PRIMARY
+
 databases:
   - name: db
     engine: PG
@@ -19,7 +23,7 @@ services:
       branch: claude/amazing-allen-a3s3g5
       deploy_on_push: true
     http_port: 8080
-    instance_size_slug: apps-s-1vcpu-1gb
+    instance_size_slug: apps-s-1vcpu-0.5gb # $5/month while testing (uses ~220 MB); 1gb before launch
     instance_count: 1
     health_check:
       http_path: /api/health
